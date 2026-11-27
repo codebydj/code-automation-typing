@@ -33,7 +33,7 @@ DEFAULT_CONFIG = {
         "punct_delay": 0.150,         # Pause after punctuation (comma, semicolon, period) in variable mode
         "newline_delay": 0.250,       # Pause at line endings in variable mode
         "base_delay": 0.333,          # Average delay between characters in seconds (~3 chars/sec)
-        "smart_indent": True,         # Auto-indent compensation for IDEs; prevents staircase alignment
+        "smart_indent": False,        # Keep verbatim source indentation; prevents destructive cursor hacks
     },
 
     # Human Typing Mistakes Simulation (Realistic typos and one-by-one Backspace correction)

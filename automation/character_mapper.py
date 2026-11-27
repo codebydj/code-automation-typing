@@ -116,7 +116,7 @@ class CharacterMapper:
         self._key_map[" "] = KeyMapping("space", (), CharacterCategory.WHITESPACE, "space_row")
         self._key_map["\t"] = KeyMapping("tab", (), CharacterCategory.WHITESPACE, "top_row")
         self._key_map["\n"] = KeyMapping("enter", (), CharacterCategory.NEWLINE, "home_row")
-        self._key_map["\r"] = KeyMapping("enter", (), CharacterCategory.NEWLINE, "home_row")
+        # Note: \r is normalized to \n in type_text and not mapped to enter to prevent duplicate Enter on CRLF
 
     def get_mapping(self, ch: str) -> Optional[KeyMapping]:
         """

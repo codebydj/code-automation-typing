@@ -118,7 +118,10 @@ class TestInputCoordination(unittest.TestCase):
     def test_newline_does_not_backspace_when_editor_has_no_auto_indent(self):
         with patch("automation.keyboard_controller.pyautogui.press") as press:
             self.assertTrue(keyboard_ctrl.type_character("\n"))
-        press.assert_called_once_with("enter")
+        self.assertEqual(
+            [call.args[0] for call in press.call_args_list],
+            ["esc", "enter"]
+        )
 
     def test_tab_width_expands_to_configured_spaces(self):
         with patch("automation.keyboard_controller.pyautogui.press") as press:
@@ -379,31 +382,39 @@ class TestInputCoordination(unittest.TestCase):
         # Verified pauses occurred (reaction delay, erasing delay, recovery delay)
         self.assertGreaterEqual(len(sleep_durations), 3)
 
-    def test_clear_auto_indent_safely_removes_spaces_only(self):
-        """Verify auto-indent clears spaces when detected, but never touches line breaks or col 0."""
-        # Case 1: Editor auto-inserted 4 spaces on new line -> safe backspace
-        with patch("pyperclip.copy"), \
-             patch("pyperclip.paste", return_value="    "), \
-             patch("pyautogui.hotkey"), \
-             patch("pyautogui.press") as mock_press:
-            keyboard_ctrl._clear_current_line_auto_indent()
-            mock_press.assert_called_once_with("backspace")
+    def test_clear_auto_indent_safely_preserves_lines_without_cursor_displacement(self):
+        """Verify _clear_current_line_auto_indent preserves exact formatting without jumping cursor or backspacing."""
+        with patch("pyautogui.press") as mock_press, \
+             patch("pyautogui.hotkey") as mock_hotkey:
+            res = keyboard_ctrl._clear_current_line_auto_indent()
+            self.assertTrue(res)
+            mock_press.assert_not_called()
+            mock_hotkey.assert_not_called()
 
-        # Case 2: Cursor is at column 0 (nothing selected) -> DO NOT backspace, press right
-        with patch("pyperclip.copy"), \
-             patch("pyperclip.paste", return_value=""), \
-             patch("pyautogui.hotkey"), \
-             patch("pyautogui.press") as mock_press:
-            keyboard_ctrl._clear_current_line_auto_indent()
-            mock_press.assert_called_once_with("right")
+    def test_newline_presses_esc_to_dismiss_autocomplete_before_enter(self):
+        """Verify newline emission dismisses any IDE autocomplete popup so Enter is not eaten."""
+        pressed_keys = []
+        with patch("pyautogui.press", side_effect=lambda k, **kw: pressed_keys.append(k)):
+            keyboard_ctrl.type_character("\n")
+        self.assertIn("esc", pressed_keys)
+        self.assertIn("enter", pressed_keys)
+        self.assertLess(pressed_keys.index("esc"), pressed_keys.index("enter"))
 
-        # Case 3: Selection crossed newline boundary -> DO NOT backspace, press right
-        with patch("pyperclip.copy"), \
-             patch("pyperclip.paste", return_value="<div>\n    "), \
-             patch("pyautogui.hotkey"), \
-             patch("pyautogui.press") as mock_press:
-            keyboard_ctrl._clear_current_line_auto_indent()
-            mock_press.assert_called_once_with("right")
+    def test_crlf_normalized_to_single_newline_without_double_enter(self):
+        """Verify text with CRLF is normalized so Enter is pressed once per line, not twice."""
+        enter_count = 0
+        def capture_press(key, **kw):
+            nonlocal enter_count
+            if key == "enter":
+                enter_count += 1
+
+        with patch("pyautogui.press", side_effect=capture_press), \
+             patch("automation.keyboard_controller.safety.interruptible_sleep", return_value=True), \
+             patch("automation.safety.safety.reset_hardware_state"):
+            crlf_text = "line1\r\nline2\r\nline3\r\n"
+            keyboard_ctrl.type_text(crlf_text, speed_cps=100.0, base_delay=0.001)
+
+        self.assertEqual(enter_count, 3)
 
 
 if __name__ == "__main__":

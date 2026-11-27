@@ -102,7 +102,12 @@ class KeyboardController:
         Never uses clipboard paste as a replacement for character typing.
         """
         try:
+            if ch == "\r":
+                return True
             if ch == "\n":
+                # Dismiss any IDE autocomplete or suggestion popup before pressing Enter so Enter is never consumed by autocomplete
+                pyautogui.press("esc")
+                time.sleep(0.02)
                 pyautogui.press("enter")
                 time.sleep(0.08)
             elif ch == "\t":
@@ -165,25 +170,11 @@ class KeyboardController:
 
     def _clear_current_line_auto_indent(self) -> bool:
         """
-        Safely remove IDE-inserted auto-indentation on newly created lines without selecting
-        or deleting prior lines or line breaks.
+        Safely preserve exact line integrity.
+        Destructive selections, clipboard operations, and cursor displacement are disabled
+        to prevent scrambled text, jumped lines, and stuck modifier keys.
         """
-        try:
-            marker = f"__dp_indent_{time.monotonic_ns()}__"
-            pyperclip.copy(marker)
-            pyautogui.hotkey("shift", "home")
-            pyautogui.hotkey("ctrl", "c")
-            selected = pyperclip.paste()
-            # ONLY delete if non-empty, contains NO newlines, and is ALL spaces/tabs
-            if selected != marker and selected and "\n" not in selected and "\r" not in selected and all(char in " \t" for char in selected):
-                pyautogui.press("backspace")
-            else:
-                # If nothing was selected (already at col 0) or selection crossed line, deselect safely
-                pyautogui.press("right")
-            return True
-        except Exception as e:
-            logger.warning("KEYBOARD", f"Auto-indent compensation check error: {e}")
-            return False
+        return True
 
     def _simulate_human_mistake(self, ch: str, tab_width: Optional[int] = None) -> bool:
         """
@@ -270,6 +261,9 @@ class KeyboardController:
         # Clear residual emergency stop flag when starting fresh typing session
         if start_index == 0:
             safety.clear_emergency_stop()
+
+        # Normalize newlines to single \n to guarantee exact line counts and avoid CRLF double-Enter
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
 
         total_chars = len(text)
         self.last_total_chars = total_chars
@@ -376,6 +370,7 @@ class KeyboardController:
                 if ch == "\n":
                     current_line += 1
                     current_col = 1
+                    safety.reset_hardware_state()
                     if smart_indent:
                         self._clear_current_line_auto_indent()
 
