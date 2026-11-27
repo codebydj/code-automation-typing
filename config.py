@@ -96,7 +96,8 @@ DEFAULT_CONFIG = {
 
     # Code editor settings
     "editor": {
-        "indent_width": 4
+        "indent_width": 4,
+        "font_size": 15
     },
 
     # Resizable IDE workspace panel widths

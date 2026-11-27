@@ -809,6 +809,14 @@ class SettingsDialog(ctk.CTkToplevel):
         self.opt_indent.set(f"{curr_indent} spaces")
         self.opt_indent.pack(side="left", padx=(8, 10))
 
+        fs_row = ctk.CTkFrame(c2, fg_color="transparent")
+        fs_row.pack(fill="x", padx=12, pady=(2, 6))
+        ctk.CTkLabel(fs_row, text="Editor Font Size:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        self.ent_font_size = ctk.CTkEntry(fs_row, width=54)
+        self.ent_font_size.insert(0, str(max(10, min(32, int(editor_cfg.get("font_size", 15))))))
+        self.ent_font_size.pack(side="left", padx=(8, 4))
+        ctk.CTkLabel(fs_row, text="px (10 - 32)", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
+
         self.chk_chime = ctk.CTkCheckBox(
             c2,
             text="Play audio alert chime on completion & rest pause",
@@ -960,6 +968,10 @@ class SettingsDialog(ctk.CTkToplevel):
         except Exception:
             countdown_secs = 3
         indent_spaces = int(self.opt_indent.get().split()[0])
+        try:
+            font_size = max(10, min(32, int(self.ent_font_size.get().strip()))) if hasattr(self, "ent_font_size") else 15
+        except ValueError:
+            font_size = 15
 
         new_config = {
             "typing": {
@@ -1005,6 +1017,7 @@ class SettingsDialog(ctk.CTkToplevel):
             },
             "editor": {
                 "indent_width": indent_spaces,
+                "font_size": font_size,
                 "autoscroll": bool(self.chk_autoscroll.get())
             }
         }
@@ -1081,5 +1094,8 @@ class SettingsDialog(ctk.CTkToplevel):
                 pass
         self.chk_failsafe.select()
         self.opt_indent.set("4 spaces")
+        if hasattr(self, "ent_font_size"):
+            self.ent_font_size.delete(0, "end")
+            self.ent_font_size.insert(0, "15")
         self.chk_chime.select()
         self.chk_autoscroll.select()

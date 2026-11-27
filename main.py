@@ -596,7 +596,8 @@ class DeskPilotApp(ctk.CTk):
             self.left_pane_wrap,
             on_code_changed=self._on_editor_code_changed,
             on_new_tab=self._handle_new_file,
-            on_toggle_expand=self._handle_toggle_settings_panel
+            on_toggle_expand=self._handle_toggle_settings_panel,
+            on_font_size_changed=self._on_editor_font_size_changed
         )
         self.panel_editor.pack(fill="both", expand=True)
 
@@ -1370,8 +1371,9 @@ class DeskPilotApp(ctk.CTk):
                 border_color="#343B49"
             )
 
-        # Update editor indent & badge
-        indent_val = int(new_config.get("editor", {}).get("indent_width", 4))
+        # Update editor indent, font size & badge
+        editor_cfg = new_config.get("editor", {})
+        indent_val = int(editor_cfg.get("indent_width", 4))
         self.panel_editor.indent_width = indent_val
         if hasattr(self.panel_editor, "opt_indent_width"):
             self.panel_editor.opt_indent_width.set(str(indent_val))
@@ -1380,6 +1382,9 @@ class DeskPilotApp(ctk.CTk):
             self.panel_editor.lbl_encoding.configure(
                 text=f"Spaces: {indent_val}    UTF-8    LF    {lang} "
             )
+        font_val = int(editor_cfg.get("font_size", 15))
+        if getattr(self.panel_editor, "font_size", 15) != font_val:
+            self.panel_editor.set_font_size(font_val, persist=False)
 
         # Update failsafe
         safety.set_failsafe(bool(new_config.get("safety", {}).get("failsafe", True)))
@@ -1387,6 +1392,12 @@ class DeskPilotApp(ctk.CTk):
         self._update_estimated_time()
         speed_val = float(new_config.get("typing", {}).get("speed_cps", 3.0))
         logger.info("SETTINGS", f"Applied updated settings: Speed {speed_val} CPS, Rest Pause {'ON' if self._random_pause_enabled else 'OFF'}.")
+
+    def _on_editor_font_size_changed(self, size: int):
+        """Sync font size selected in Editor Header into config and inline settings panel."""
+        self.config_data.setdefault("editor", {})["font_size"] = int(size)
+        if hasattr(self, "panel_settings"):
+            self.panel_settings.sync_from_config(self.config_data)
 
     def _play_chime(self, chime_type: str = "complete"):
         """Play non-blocking Windows notification chime."""

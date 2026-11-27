@@ -858,6 +858,41 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.opt_indent.set(f"{int(editor_cfg.get('indent_width', 4))} spaces")
         self.opt_indent.pack(side="left", padx=10)
 
+        fs_row = ctk.CTkFrame(c2, fg_color="transparent")
+        fs_row.pack(fill="x", padx=16, pady=(2, 10))
+        ctk.CTkLabel(fs_row, text="Editor Font Size:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_font_size = ctk.CTkEntry(
+            fs_row,
+            width=58,
+            height=32,
+            fg_color="#171A21",
+            border_color="#343B49",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Consolas", size=14),
+            justify="center"
+        )
+        curr_fs = max(10, min(32, int(editor_cfg.get("font_size", 15))))
+        self.ent_font_size.insert(0, str(curr_fs))
+        self.ent_font_size.pack(side="left", padx=(10, 4))
+        self.ent_font_size.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
+        ctk.CTkLabel(fs_row, text="px", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left", padx=(0, 8))
+
+        for p_fs in (13, 15, 17, 20):
+            ctk.CTkButton(
+                fs_row,
+                text=f"{p_fs}",
+                width=36,
+                height=28,
+                corner_radius=6,
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#E8ECF4",
+                border_width=1,
+                border_color="#343B49",
+                command=lambda v=p_fs: self._set_font_size_value(v)
+            ).pack(side="left", padx=2)
+
         self.chk_chime = ctk.CTkCheckBox(
             c2,
             text="Play audio chime on completion & rest pause",
@@ -1129,6 +1164,10 @@ class InlineSettingsPanel(ctk.CTkFrame):
             countdown_secs = 3
 
         indent_spaces = int(self.opt_indent.get().split()[0])
+        try:
+            font_size = max(10, min(32, int(self.ent_font_size.get().strip())))
+        except (ValueError, AttributeError):
+            font_size = 15
 
         merged = copy.deepcopy(self.config_data)
         merged["typing"] = {
@@ -1170,7 +1209,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             "beep_on_countdown": bool(self.chk_chime.get()),
             "target_app": self.opt_target.get() if hasattr(self, "opt_target") else "VS Code",
         })
-        merged["editor"] = {"indent_width": indent_spaces}
+        merged["editor"] = {"indent_width": indent_spaces, "font_size": font_size}
         return merged
 
     def _on_any_setting_changed(self, debounced: bool = False):
@@ -1197,6 +1236,13 @@ class InlineSettingsPanel(ctk.CTkFrame):
         if self.on_config_changed:
             self.on_config_changed(new_cfg)
 
+    def _set_font_size_value(self, size: int):
+        clamped = max(10, min(32, int(size)))
+        if hasattr(self, "ent_font_size"):
+            self.ent_font_size.delete(0, "end")
+            self.ent_font_size.insert(0, str(clamped))
+        self._on_any_setting_changed()
+
     def sync_from_config(self, cfg: Dict[str, Any]):
         """Synchronize panel widgets from external config update without infinite save loops."""
         self._loading_ui = True
@@ -1219,6 +1265,11 @@ class InlineSettingsPanel(ctk.CTkFrame):
             cd_secs = int(cfg.get("safety", {}).get("countdown_seconds", 3))
             self.ent_countdown.delete(0, "end")
             self.ent_countdown.insert(0, str(cd_secs))
+
+            fs = max(10, min(32, int(cfg.get("editor", {}).get("font_size", 15))))
+            if hasattr(self, "ent_font_size"):
+                self.ent_font_size.delete(0, "end")
+                self.ent_font_size.insert(0, str(fs))
         finally:
             self._loading_ui = False
 
@@ -1302,6 +1353,9 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self._set_countdown_value(3)
             self.chk_failsafe.select()
             self.opt_indent.set("4 spaces")
+            if hasattr(self, "ent_font_size"):
+                self.ent_font_size.delete(0, "end")
+                self.ent_font_size.insert(0, "15")
             self.chk_chime.select()
             self.chk_autoscroll.select()
         finally:

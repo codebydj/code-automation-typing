@@ -124,11 +124,12 @@ SAMPLE_TEMPLATES = {
 
 class LineNumbersGutter(tk.Canvas):
     """Gutter canvas showing clear line numbers synchronized with the Text widget and active pointer."""
-    def __init__(self, master, text_widget, **kwargs):
+    def __init__(self, master, text_widget, font_size: int = 13, **kwargs):
         super().__init__(master, width=56, bg="#14171D", bd=0, highlightthickness=0, **kwargs)
         self.text_widget = text_widget
         self.line_count = 1
         self.active_typing_line = None
+        self.font_size = font_size
 
     def redraw(self):
         """Redraw line numbers based on visible lines in text widget and draw typing pointer."""
@@ -138,7 +139,8 @@ class LineNumbersGutter(tk.Canvas):
         except Exception:
             total_lines = 1
         digits = max(3, len(str(total_lines)))
-        needed_width = max(56, digits * 11 + 22)
+        fs = max(10, int(getattr(self, "font_size", 13)))
+        needed_width = max(56, digits * int(fs * 0.85) + 22)
         if int(self.cget("width")) != needed_width:
             self.configure(width=needed_width)
 
@@ -156,14 +158,14 @@ class LineNumbersGutter(tk.Canvas):
                     anchor="nw",
                     text="▶",
                     fill="#36CFC9",
-                    font=("Consolas", 12, "bold")
+                    font=("Consolas", max(10, fs - 1), "bold")
                 )
                 self.create_text(
                     right_margin, y + 3,
                     anchor="ne",
                     text=linenum,
                     fill="#36CFC9",
-                    font=("Consolas", 13, "bold")
+                    font=("Consolas", fs, "bold")
                 )
             else:
                 self.create_text(
@@ -171,7 +173,7 @@ class LineNumbersGutter(tk.Canvas):
                     anchor="ne",
                     text=linenum,
                     fill="#727C8E",
-                    font=("Consolas", 13)
+                    font=("Consolas", fs)
                 )
             i = self.text_widget.index(f"{i}+1line")
 
@@ -187,6 +189,7 @@ class IDECodeEditor(ctk.CTkFrame):
         on_code_changed: Optional[Callable[[str], None]] = None,
         on_new_tab: Optional[Callable[[], None]] = None,
         on_toggle_expand: Optional[Callable[[], None]] = None,
+        on_font_size_changed: Optional[Callable[[int], None]] = None,
         **kwargs
     ):
         super().__init__(master, fg_color="#171A21", corner_radius=8, border_width=1, border_color="#343B49", **kwargs)
@@ -196,6 +199,7 @@ class IDECodeEditor(ctk.CTkFrame):
         self.on_code_changed = on_code_changed
         self.on_new_tab = on_new_tab
         self.on_toggle_expand = on_toggle_expand
+        self.on_font_size_changed = on_font_size_changed
         self._tk_root = self.winfo_toplevel()
         self.current_filename = "untitled.py"
         self.current_language = "Python"
@@ -210,6 +214,10 @@ class IDECodeEditor(ctk.CTkFrame):
             self.indent_width = 4
         if self.indent_width not in (2, 4, 8):
             self.indent_width = 4
+        try:
+            self.font_size = max(10, min(32, int(editor_config.get("font_size", 15))))
+        except (TypeError, ValueError):
+            self.font_size = 15
 
         # Debouncing timers for high responsiveness
         self._highlight_job = None
@@ -326,6 +334,25 @@ class IDECodeEditor(ctk.CTkFrame):
         )
         self.opt_indent_width.set(str(self.indent_width))
         self.opt_indent_width.pack(side="left", padx=3)
+
+        font_vals = ["12px", "13px", "14px", "15px", "16px", "18px", "20px", "24px", "Custom..."]
+        curr_f_label = f"{self.font_size}px"
+        if curr_f_label not in font_vals:
+            font_vals.insert(0, curr_f_label)
+        self.opt_font_size = ctk.CTkOptionMenu(
+            r_box,
+            values=font_vals,
+            width=74,
+            height=28,
+            fg_color="#222733",
+            button_color="#2E3545",
+            button_hover_color="#3A4356",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            command=self._on_font_size_select
+        )
+        self.opt_font_size.set(curr_f_label)
+        self.opt_font_size.pack(side="left", padx=3)
 
         self.btn_copy_code = ctk.CTkButton(
             r_box,
@@ -613,12 +640,12 @@ class IDECodeEditor(ctk.CTkFrame):
         code_container.grid_columnconfigure(2, weight=1)
         code_container.grid_rowconfigure(0, weight=1)
 
-        # Spacious 15px monospace editor with comfortable line height
+        # Spacious monospace editor with configurable font size & comfortable line height
         self.text_widget = tk.Text(
             code_container,
             wrap="none",
             undo=True,
-            font=("Consolas", 15),
+            font=("Consolas", self.font_size),
             bg="#171A21",
             fg="#E8ECF4",
             insertbackground="#4F8CFF",
@@ -631,7 +658,7 @@ class IDECodeEditor(ctk.CTkFrame):
             pady=10
         )
 
-        self.gutter = LineNumbersGutter(code_container, self.text_widget)
+        self.gutter = LineNumbersGutter(code_container, self.text_widget, font_size=max(10, self.font_size - 2))
         self.gutter.grid(row=0, column=0, sticky="ns")
 
         # Subtle 1px separation between gutter and code
@@ -693,14 +720,15 @@ class IDECodeEditor(ctk.CTkFrame):
 
     def _setup_syntax_tags(self):
         """Define crisp high-contrast colors for syntax tokens and live typing pointer."""
-        self.text_widget.tag_configure("token_keyword", foreground="#6CA4FF", font=("Consolas", 15, "bold"))
-        self.text_widget.tag_configure("token_name_func", foreground="#36CFC9", font=("Consolas", 15))
-        self.text_widget.tag_configure("token_name_class", foreground="#7DD3FC", font=("Consolas", 15))
-        self.text_widget.tag_configure("token_string", foreground="#68D391", font=("Consolas", 15))
-        self.text_widget.tag_configure("token_comment", foreground="#737D8F", font=("Consolas", 15, "italic"))
-        self.text_widget.tag_configure("token_number", foreground="#F5B942", font=("Consolas", 15))
-        self.text_widget.tag_configure("token_operator", foreground="#CBD5E1", font=("Consolas", 15))
-        self.text_widget.tag_configure("token_builtin", foreground="#60A5FA", font=("Consolas", 15))
+        fs = getattr(self, "font_size", 15)
+        self.text_widget.tag_configure("token_keyword", foreground="#6CA4FF", font=("Consolas", fs, "bold"))
+        self.text_widget.tag_configure("token_name_func", foreground="#36CFC9", font=("Consolas", fs))
+        self.text_widget.tag_configure("token_name_class", foreground="#7DD3FC", font=("Consolas", fs))
+        self.text_widget.tag_configure("token_string", foreground="#68D391", font=("Consolas", fs))
+        self.text_widget.tag_configure("token_comment", foreground="#737D8F", font=("Consolas", fs, "italic"))
+        self.text_widget.tag_configure("token_number", foreground="#F5B942", font=("Consolas", fs))
+        self.text_widget.tag_configure("token_operator", foreground="#CBD5E1", font=("Consolas", fs))
+        self.text_widget.tag_configure("token_builtin", foreground="#60A5FA", font=("Consolas", fs))
 
         # Live typing pointer tags
         self.text_widget.tag_configure("typing_line", background="#232B3B")
@@ -942,6 +970,53 @@ class IDECodeEditor(ctk.CTkFrame):
             text=f"Spaces: {self.indent_width}    UTF-8    LF    {self.current_language} ",
             image=self._lang_icon(self.current_language, 13)
         )
+
+    def _on_font_size_select(self, choice: str):
+        """Handle preset or Custom... editor font size selection from header dropdown."""
+        if choice == "Custom...":
+            from tkinter import simpledialog
+            val = simpledialog.askinteger(
+                "Custom Editor Font Size",
+                "Enter custom editor font size (10 - 32 px):",
+                initialvalue=self.font_size,
+                minvalue=10,
+                maxvalue=32,
+                parent=self
+            )
+            if val is not None:
+                self.set_font_size(val, persist=True)
+            else:
+                self.opt_font_size.set(f"{self.font_size}px")
+        else:
+            try:
+                num = int(str(choice).replace("px", "").strip())
+                self.set_font_size(num, persist=True)
+            except ValueError:
+                pass
+
+    def set_font_size(self, size: int, persist: bool = True):
+        """Apply custom editor font size cleanly across code widget, syntax tags, and line numbers."""
+        clamped = max(10, min(32, int(size)))
+        self.font_size = clamped
+        if hasattr(self, "text_widget"):
+            self.text_widget.configure(font=("Consolas", clamped))
+            self._setup_syntax_tags()
+        if hasattr(self, "gutter"):
+            self.gutter.font_size = max(10, clamped - 2)
+            self.gutter.redraw()
+        if hasattr(self, "opt_font_size"):
+            label = f"{clamped}px"
+            vals = list(self.opt_font_size.cget("values"))
+            if label not in vals:
+                vals.insert(0, label)
+                self.opt_font_size.configure(values=vals)
+            self.opt_font_size.set(label)
+        if persist:
+            cfg = load_config()
+            cfg.setdefault("editor", {})["font_size"] = clamped
+            save_config(cfg)
+            if self.on_font_size_changed:
+                self.on_font_size_changed(clamped)
 
     def _handle_shift_tab(self, event):
         """Dedent current line or selection."""

@@ -470,6 +470,32 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         # Highlighting 1800 lines with pure Python line index calculation must finish in < 0.6 seconds
         self.assertLess(elapsed, 0.6, f"Highlighting took {elapsed:.3f}s, exceeding fast performance threshold.")
 
+    def test_custom_editor_font_size_sync_and_persistence(self):
+        """Verify custom editor font size scales code + line numbers and syncs with settings panel."""
+        from main import DeskPilotApp
+        app = DeskPilotApp()
+        app.update()
+
+        # 1. Change via InlineSettingsPanel -> scales editor + gutter + header selector
+        app.panel_settings._set_font_size_value(19)
+        app.update()
+        self.assertEqual(app.panel_editor.font_size, 19)
+        self.assertEqual(app.panel_editor.opt_font_size.get(), "19px")
+        self.assertEqual(app.panel_editor.gutter.font_size, 17)
+
+        # 2. Change via Editor Header -> syncs back into settings panel entry
+        app.panel_editor.set_font_size(22, persist=True)
+        app.update()
+        self.assertEqual(app.panel_settings.ent_font_size.get().strip(), "22")
+
+        # 3. Clamping bounds (min 10, max 32)
+        app.panel_editor.set_font_size(5, persist=False)
+        self.assertEqual(app.panel_editor.font_size, 10)
+        app.panel_editor.set_font_size(99, persist=False)
+        self.assertEqual(app.panel_editor.font_size, 32)
+
+        app.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()
