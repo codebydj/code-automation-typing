@@ -1669,17 +1669,26 @@ class DeskPilotApp(ctk.CTk):
                     self.after_cancel(tid)
                 except Exception:
                     pass
-        super().destroy()
+                setattr(self, timer_attr, None)
+        try:
+            super().destroy()
+        except tk.TclError:
+            pass
 
     def _on_close(self):
         """Clean shutdown releasing hotkeys, workers, and hardware states."""
+        if getattr(self, "_already_closing", False):
+            return
+        self._already_closing = True
         self._closing = True
-        after_id = getattr(self, "_ui_drain_after_id", None)
-        if after_id:
-            try:
-                self.after_cancel(after_id)
-            except tk.TclError:
-                pass
+        for timer_attr in ("_ui_drain_after_id", "_navbar_reflow_timer"):
+            tid = getattr(self, timer_attr, None)
+            if tid:
+                try:
+                    self.after_cancel(tid)
+                except Exception:
+                    pass
+                setattr(self, timer_attr, None)
         try:
             self.hotkey_manager.unregister()
             executor.stop()
@@ -1689,12 +1698,19 @@ class DeskPilotApp(ctk.CTk):
                 logger.warning("SYSTEM", "Input dispatcher did not stop before UI shutdown.")
         except Exception as e:
             logger.error_detailed("SYSTEM", f"Shutdown error: {e}", error_type=type(e).__name__)
+        try:
+            self.quit()
+        except Exception:
+            pass
         self.destroy()
 
 
 def main():
     app = DeskPilotApp()
-    app.mainloop()
+    try:
+        app.mainloop()
+    except KeyboardInterrupt:
+        app._on_close()
 
 
 if __name__ == "__main__":

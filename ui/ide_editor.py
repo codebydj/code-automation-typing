@@ -1497,3 +1497,15 @@ class IDECodeEditor(ctk.CTkFrame):
             command=win.destroy
         )
         btn_close.pack(pady=(6, 12))
+
+    def destroy(self):
+        """Cancel debounced editor timers cleanly before destroying widget."""
+        for attr in ("_highlight_job", "_notify_job", "_estimate_job"):
+            tid = getattr(self, attr, None)
+            if tid:
+                try:
+                    self.after_cancel(tid)
+                except Exception:
+                    pass
+                setattr(self, attr, None)
+        super().destroy()
