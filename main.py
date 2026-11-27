@@ -59,7 +59,7 @@ class DeskPilotApp(ctk.CTk):
         ctk.set_default_color_theme(app_cfg.get("color_theme", "blue"))
 
         # Window properties
-        self.title("DeskPilot – Minimal Code Typing Automation")
+        self.title("DeskPilot – Premium Code Typing Automation")
         width = max(1120, app_cfg.get("window_width", 1180))
         height = max(700, app_cfg.get("window_height", 740))
         self.geometry(f"{width}x{height}")
@@ -146,9 +146,9 @@ class DeskPilotApp(ctk.CTk):
         self.toolbar = ctk.CTkFrame(
             self,
             corner_radius=0,
-            fg_color="#111319",
+            fg_color="#0d0f1a",
             border_width=1,
-            border_color="#202330"
+            border_color="#1a1d2e"
         )
         self.toolbar.grid(row=0, column=0, sticky="ew")
 
@@ -165,8 +165,8 @@ class DeskPilotApp(ctk.CTk):
         lbl_logo = ctk.CTkLabel(
             self.brand_deck,
             text="⚡ DeskPilot",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            text_color="#f8fafc"
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            text_color="#a78bfa"
         )
         lbl_logo.pack(side="left", padx=(4, 6), pady=4)
 
@@ -175,13 +175,15 @@ class DeskPilotApp(ctk.CTk):
             self.file_deck,
             text="📄 New",
             font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color="#1e2230",
-            hover_color="#2d3348",
-            text_color="#e2e8f0",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#c4c9e0",
             cursor="hand2",
             width=44,
             height=26,
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#252840",
             command=self._handle_new_file
         )
         self.btn_new.pack(side="left", padx=1)
@@ -190,13 +192,15 @@ class DeskPilotApp(ctk.CTk):
             self.file_deck,
             text="📂 Open",
             font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color="#1e2230",
-            hover_color="#2d3348",
-            text_color="#e2e8f0",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#c4c9e0",
             cursor="hand2",
             width=46,
             height=26,
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#252840",
             command=self._handle_open_file
         )
         self.btn_open.pack(side="left", padx=1)
@@ -205,13 +209,15 @@ class DeskPilotApp(ctk.CTk):
             self.file_deck,
             text="💾 Save",
             font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color="#1e2230",
-            hover_color="#2d3348",
-            text_color="#e2e8f0",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#c4c9e0",
             cursor="hand2",
             width=46,
             height=26,
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#252840",
             command=self._handle_save_file
         )
         self.btn_save.pack(side="left", padx=1)
@@ -221,13 +227,15 @@ class DeskPilotApp(ctk.CTk):
             self.checkpoint_deck,
             text="🔖 Mark",
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            fg_color="#1e293b",
-            hover_color="#334155",
-            text_color="#cbd5e1",
+            fg_color="#0f1620",
+            hover_color="#182438",
+            text_color="#34d399",
             cursor="hand2",
             width=60,
             height=26,
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#1d3a52",
             command=self._handle_checkpoint
         )
         self.btn_checkpoint.pack(side="left", padx=(1, 0))
@@ -236,13 +244,15 @@ class DeskPilotApp(ctk.CTk):
             self.checkpoint_deck,
             text="✖",
             font=ctk.CTkFont(size=9, weight="bold"),
-            fg_color="#7f1d1d",
-            hover_color="#991b1b",
-            text_color="#fca5a5",
+            fg_color="#2a0f0f",
+            hover_color="#3d1515",
+            text_color="#f87171",
             cursor="hand2",
             width=18,
             height=26,
-            corner_radius=3,
+            corner_radius=4,
+            border_width=1,
+            border_color="#7f1d1d",
             command=self._clear_checkpoint
         )
 
@@ -250,13 +260,15 @@ class DeskPilotApp(ctk.CTk):
             self.checkpoint_deck,
             text="⏱ 00:00:00",
             font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            fg_color="#064e3b",
-            hover_color="#047857",
+            fg_color="#0f1a14",
+            hover_color="#132010",
             text_color="#34d399",
             cursor="hand2",
             width=74,
             height=26,
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#1a3028",
             command=self._handle_calc_time
         )
         self.btn_est_time.pack(side="left", padx=1)
@@ -268,10 +280,11 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             width=54,
             height=26,
-            fg_color="#059669",
-            hover_color="#10b981",
+            fg_color="#7c3aed",
+            hover_color="#6d28d9",
+            text_color="#f0ebff",
             cursor="hand2",
-            corner_radius=4,
+            corner_radius=6,
             command=self._handle_start_automation
         )
         self.btn_start.pack(side="left", padx=1)
@@ -282,11 +295,14 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10),
             width=54,
             height=26,
-            fg_color="#b45309",
-            hover_color="#d97706",
+            fg_color="#1e1a08",
+            hover_color="#2a2510",
+            text_color="#fbbf24",
             cursor="hand2",
             state="disabled",
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#78350f",
             command=self._handle_pause_automation
         )
         self.btn_pause.pack(side="left", padx=1)
@@ -297,11 +313,14 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10),
             width=58,
             height=26,
-            fg_color="#1d4ed8",
-            hover_color="#2563eb",
+            fg_color="#0f1a30",
+            hover_color="#152040",
+            text_color="#60a5fa",
             cursor="hand2",
             state="disabled",
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#1e3a5f",
             command=self._handle_resume_automation
         )
         self.btn_resume.pack(side="left", padx=1)
@@ -312,11 +331,14 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10),
             width=50,
             height=26,
-            fg_color="#374151",
-            hover_color="#b91c1c",
+            fg_color="#1a0f0f",
+            hover_color="#2a1515",
+            text_color="#f87171",
             cursor="hand2",
             state="disabled",
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#7f1d1d",
             command=self._handle_stop_automation
         )
         self.btn_stop.pack(side="left", padx=1)
@@ -328,11 +350,13 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             width=68,
             height=26,
-            fg_color="#065f46" if self._random_pause_enabled else "#1f2937",
-            hover_color="#047857" if self._random_pause_enabled else "#374151",
-            text_color="#6ee7b7" if self._random_pause_enabled else "#9ca3af",
+            fg_color="#0d1a14" if self._random_pause_enabled else "#161825",
+            hover_color="#132010" if self._random_pause_enabled else "#1e2238",
+            text_color="#6ee7b7" if self._random_pause_enabled else "#6b7280",
             cursor="hand2",
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#1a3028" if self._random_pause_enabled else "#252840",
             command=self._handle_toggle_rest_pause
         )
         self.btn_rest_pause.pack(side="left", padx=1)
@@ -343,33 +367,43 @@ class DeskPilotApp(ctk.CTk):
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             width=68,
             height=26,
-            fg_color="#1e2230",
-            hover_color="#2d3348",
-            text_color="#e2e8f0",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#a78bfa",
             cursor="hand2",
-            corner_radius=4,
+            corner_radius=6,
+            border_width=1,
+            border_color="#7c3aed",
             command=self._handle_open_settings
         )
         self.btn_settings.pack(side="left", padx=1)
 
         # --- 6. Selectors Deck ---
-        ctk.CTkLabel(self.selectors_deck, text="Target:", font=ctk.CTkFont(size=10), text_color="#94a3b8").pack(side="left", padx=(2, 1))
+        ctk.CTkLabel(self.selectors_deck, text="Target:", font=ctk.CTkFont(size=10), text_color="#6b7280").pack(side="left", padx=(2, 1))
         self.opt_target = ctk.CTkOptionMenu(
             self.selectors_deck,
             values=["VS Code", "Notepad", "Active Win"],
             width=84,
             height=26,
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0",
             font=ctk.CTkFont(size=10)
         )
         self.opt_target.set("VS Code")
         self.opt_target.pack(side="left", padx=(1, 4))
 
-        ctk.CTkLabel(self.selectors_deck, text="Mode:", font=ctk.CTkFont(size=10), text_color="#94a3b8").pack(side="left", padx=(2, 1))
+        ctk.CTkLabel(self.selectors_deck, text="Mode:", font=ctk.CTkFont(size=10), text_color="#6b7280").pack(side="left", padx=(2, 1))
         self.opt_mode = ctk.CTkOptionMenu(
             self.selectors_deck,
             values=["Difficulty", "Fixed CPS"],
             width=88,
             height=26,
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0",
             font=ctk.CTkFont(size=10),
             command=self._on_mode_changed
         )
@@ -378,12 +412,16 @@ class DeskPilotApp(ctk.CTk):
         self.opt_mode.set(init_mode)
         self.opt_mode.pack(side="left", padx=(1, 4))
 
-        ctk.CTkLabel(self.selectors_deck, text="Speed:", font=ctk.CTkFont(size=10), text_color="#94a3b8").pack(side="left", padx=(2, 1))
+        ctk.CTkLabel(self.selectors_deck, text="Speed:", font=ctk.CTkFont(size=10), text_color="#6b7280").pack(side="left", padx=(2, 1))
         self.opt_speed = ctk.CTkOptionMenu(
             self.selectors_deck,
             values=["3 CPS", "1 CPS", "1.5 CPS", "2 CPS", "2.5 CPS", "3.5 CPS", "5 CPS", "Custom..."],
             width=68,
             height=26,
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0",
             font=ctk.CTkFont(size=10),
             command=self._on_speed_changed
         )
@@ -396,12 +434,16 @@ class DeskPilotApp(ctk.CTk):
         self.opt_speed.set(speed_txt)
         self.opt_speed.pack(side="left", padx=(1, 4))
 
-        ctk.CTkLabel(self.selectors_deck, text="Delay:", font=ctk.CTkFont(size=10), text_color="#94a3b8").pack(side="left", padx=(2, 1))
+        ctk.CTkLabel(self.selectors_deck, text="Delay:", font=ctk.CTkFont(size=10), text_color="#6b7280").pack(side="left", padx=(2, 1))
         self.opt_countdown = ctk.CTkOptionMenu(
             self.selectors_deck,
             values=["3s", "0s (Instant)", "1s", "2s", "5s", "10s", "Custom..."],
             width=76,
             height=26,
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0",
             font=ctk.CTkFont(size=10),
             command=self._on_countdown_changed
         )
@@ -483,11 +525,11 @@ class DeskPilotApp(ctk.CTk):
         """Construct the minimal 4-segment application status bar."""
         self.statusbar = ctk.CTkFrame(
             self,
-            height=26,
+            height=28,
             corner_radius=0,
-            fg_color="#0c0e14",
+            fg_color="#07080e",
             border_width=1,
-            border_color="#1c1f2b"
+            border_color="#141520"
         )
         self.statusbar.grid(row=2, column=0, sticky="ew")
         self.statusbar.grid_propagate(False)
@@ -501,32 +543,59 @@ class DeskPilotApp(ctk.CTk):
         )
         self.lbl_sb_status.pack(side="left", padx=12)
 
+        # Separator
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#252840").pack(side="left", padx=2)
+
         # Segment 2: Current line / total lines
         self.lbl_sb_lines = ctk.CTkLabel(
             self.statusbar,
             text="Line: 1 / 1",
             font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#94a3b8"
+            text_color="#6b7280"
         )
-        self.lbl_sb_lines.pack(side="left", padx=14)
+        self.lbl_sb_lines.pack(side="left", padx=10)
+
+        # Separator
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#252840").pack(side="left", padx=2)
 
         # Segment 3: Typing progress percentage and char count
         self.lbl_sb_progress = ctk.CTkLabel(
             self.statusbar,
             text="Progress: 0.0% (0 / 0 chars)",
             font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#38bdf8"
+            text_color="#8b5cf6"
         )
-        self.lbl_sb_progress.pack(side="left", padx=14)
+        self.lbl_sb_progress.pack(side="left", padx=10)
+
+        # Version pill on far right
+        ctk.CTkLabel(
+            self.statusbar,
+            text=" DeskPilot v1.0 ",
+            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            fg_color="#161825",
+            text_color="#8b5cf6",
+            corner_radius=10
+        ).pack(side="right", padx=10, pady=3)
+
+        # Hotkeys hint
+        ctk.CTkLabel(
+            self.statusbar,
+            text="F5 Start · F6 Pause · F7 Resume · F8 Stop",
+            font=ctk.CTkFont(family="Consolas", size=9),
+            text_color="#383d55"
+        ).pack(side="right", padx=8)
+
+        # Separator
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#252840").pack(side="right", padx=2)
 
         # Segment 4: Estimated remaining time & elapsed time
         self.lbl_sb_time = ctk.CTkLabel(
             self.statusbar,
             text="Est. Remaining: 00:00:00 • Elapsed: 00:00:00",
             font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            text_color="#f1f5f9"
+            text_color="#c4c9e0"
         )
-        self.lbl_sb_time.pack(side="right", padx=12)
+        self.lbl_sb_time.pack(side="right", padx=8)
 
     # =========================================================================
     # 4. EXECUTOR TELEMETRY & LISTENERS
@@ -650,7 +719,7 @@ class DeskPilotApp(ctk.CTk):
             self.btn_pause.configure(state="normal", fg_color="#b45309")
             self.btn_resume.configure(state="disabled", text="⏯ Resume (F7)", fg_color="#1e3a8a")
             self.btn_stop.configure(state="normal", fg_color="#b91c1c", hover_color="#dc2626")
-            self.lbl_sb_status.configure(text="● Typing...", text_color="#38bdf8")
+            self.lbl_sb_status.configure(text="● Typing...", text_color="#8b5cf6")
 
         elif state == ExecutionState.REST_PAUSED:
             self.btn_start.configure(state="disabled", fg_color="#1f2937")
@@ -681,8 +750,8 @@ class DeskPilotApp(ctk.CTk):
             )
 
         else:  # IDLE, STOPPED, COMPLETED, EMERGENCY_STOPPED
-            self.btn_start.configure(state="normal", fg_color="#059669")
-            self.btn_pause.configure(state="disabled", fg_color="#374151")
+            self.btn_start.configure(state="normal", fg_color="#7c3aed", hover_color="#6d28d9")
+            self.btn_pause.configure(state="disabled", fg_color="#1e1a08")
             self.btn_resume.configure(state="disabled", text="⏯ Resume (F7)", fg_color="#374151")
             self.btn_stop.configure(state="disabled", fg_color="#374151")
 
@@ -911,17 +980,19 @@ class DeskPilotApp(ctk.CTk):
         if self._random_pause_enabled:
             self.btn_rest_pause.configure(
                 text="☕ Rest: ON",
-                fg_color="#065f46",
-                hover_color="#047857",
-                text_color="#6ee7b7"
+                fg_color="#0d1a14",
+                hover_color="#132010",
+                text_color="#6ee7b7",
+                border_color="#1a3028"
             )
             logger.info("SYSTEM", "Random Rest Pause enabled (human breaks between random line intervals).")
         else:
             self.btn_rest_pause.configure(
                 text="☕ Rest: OFF",
-                fg_color="#1f2937",
-                hover_color="#374151",
-                text_color="#9ca3af"
+                fg_color="#161825",
+                hover_color="#1e2238",
+                text_color="#6b7280",
+                border_color="#252840"
             )
             logger.info("SYSTEM", "Random Rest Pause disabled.")
         self.update_idletasks()
@@ -952,9 +1023,10 @@ class DeskPilotApp(ctk.CTk):
         # Update toolbar button concisely
         self.btn_checkpoint.configure(
             text=f"🔖 Mark: L{self.checkpoint_line}",
-            fg_color="#312e81",
+            fg_color="#2d1b69",
             hover_color="#3730a3",
-            text_color="#c7d2fe"
+            text_color="#c7d2fe",
+            border_color="#5b21b6"
         )
         self.btn_clear_checkpoint.pack(side="left", padx=(2, 0))
 
@@ -971,9 +1043,10 @@ class DeskPilotApp(ctk.CTk):
         self.checkpoint_line = None
         self.btn_checkpoint.configure(
             text="🔖 Mark",
-            fg_color="#1e293b",
-            hover_color="#334155",
-            text_color="#cbd5e1"
+            fg_color="#0f1620",
+            hover_color="#182438",
+            text_color="#34d399",
+            border_color="#1d3a52"
         )
         self.btn_clear_checkpoint.pack_forget()
         self.lbl_sb_status.configure(text="● Checkpoint cleared", text_color="#94a3b8")
@@ -1061,16 +1134,18 @@ class DeskPilotApp(ctk.CTk):
         if self._random_pause_enabled:
             self.btn_rest_pause.configure(
                 text="☕ Rest: ON",
-                fg_color="#065f46",
-                hover_color="#047857",
-                text_color="#6ee7b7"
+                fg_color="#0d1a14",
+                hover_color="#132010",
+                text_color="#6ee7b7",
+                border_color="#1a3028"
             )
         else:
             self.btn_rest_pause.configure(
                 text="☕ Rest: OFF",
-                fg_color="#1f2937",
-                hover_color="#374151",
-                text_color="#9ca3af"
+                fg_color="#161825",
+                hover_color="#1e2238",
+                text_color="#6b7280",
+                border_color="#252840"
             )
 
         # Update speed optionmenu

@@ -122,15 +122,15 @@ class SettingsDialog(ctk.CTkToplevel):
 
     def _create_header(self):
         """Top title banner."""
-        hdr = ctk.CTkFrame(self, fg_color="#111319", height=54, corner_radius=0)
+        hdr = ctk.CTkFrame(self, fg_color="#0f1020", height=58, corner_radius=0)
         hdr.pack(fill="x")
         hdr.pack_propagate(False)
 
         title_lbl = ctk.CTkLabel(
             hdr,
-            text="⚙️ Preferences & Automation Settings",
+            text="⚙  Preferences & Automation Settings",
             font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"),
-            text_color="#f8fafc"
+            text_color="#a78bfa"
         )
         title_lbl.pack(side="left", padx=16, pady=12)
 
@@ -138,13 +138,13 @@ class SettingsDialog(ctk.CTkToplevel):
             hdr,
             text="Customize speed, rest breaks, mouse movement & general behavior",
             font=ctk.CTkFont(family="Segoe UI", size=11),
-            text_color="#94a3b8"
+            text_color="#475569"
         )
         sub_lbl.pack(side="right", padx=16, pady=12)
 
     def _create_tabs_body(self):
         """Tabbed view for settings categories."""
-        self.tabview = ctk.CTkTabview(self, fg_color="#181a24")
+        self.tabview = ctk.CTkTabview(self, fg_color="#0a0b10")
         self.tabview.pack(fill="both", expand=True, padx=12, pady=8)
 
         tab_speed = self.tabview.add("⚡ Speed & Cadence")
@@ -164,14 +164,14 @@ class SettingsDialog(ctk.CTkToplevel):
         typing_cfg = self.config_data.get("typing", {})
 
         # Speed Card
-        c1 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c1 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c1.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c1,
             text="Typing Speed (Characters Per Second)",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         ctk.CTkLabel(
@@ -191,6 +191,10 @@ class SettingsDialog(ctk.CTkToplevel):
             from_=0.5,
             to=10.0,
             number_of_steps=95,
+            progress_color="#7c3aed",
+            button_color="#8b5cf6",
+            button_hover_color="#a78bfa",
+            fg_color="#1a1d2e",
             command=self._on_slider_speed_change
         )
         self.slider_speed.set(min(10.0, max(0.5, current_speed)))
@@ -214,21 +218,23 @@ class SettingsDialog(ctk.CTkToplevel):
                 width=52,
                 height=22,
                 font=ctk.CTkFont(size=10),
-                fg_color="#1e2230",
-                hover_color="#2d3348",
+                fg_color="#161825",
+                hover_color="#1e2238",
+                border_width=1,
+                border_color="#252840",
                 command=lambda val=p: self._set_speed_value(val)
             )
             btn.pack(side="left", padx=2)
 
         # Cadence Mode Card
-        c2 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c2 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c2.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c2,
             text="Timing Cadence Mode",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         self.mode_var = tk.StringVar(
@@ -252,14 +258,14 @@ class SettingsDialog(ctk.CTkToplevel):
         rb2.pack(anchor="w", padx=14, pady=(2, 10))
 
         # Punctuation & Newline Delays Card
-        c3 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c3 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c3.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c3,
             text="Fine Delays (Punctuation & Newline Pauses)",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         delays_row = ctk.CTkFrame(c3, fg_color="transparent")
@@ -278,14 +284,14 @@ class SettingsDialog(ctk.CTkToplevel):
         ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
 
         # Human Mistakes & Smart Indent Card
-        c4 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c4 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c4.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c4,
             text="Human Mistake Simulation & Alignment Control",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         mistakes_cfg = self.config_data.get("mistakes", {})
@@ -321,8 +327,10 @@ class SettingsDialog(ctk.CTkToplevel):
             ],
             width=210,
             height=26,
-            fg_color="#1e2230",
-            button_color="#2d3348"
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0"
         )
         self.opt_mistake_mode.set(mode_default)
         self.opt_mistake_mode.pack(side="left", padx=(6, 16))
@@ -343,8 +351,10 @@ class SettingsDialog(ctk.CTkToplevel):
             values=["Low (~1%)", "Normal (~2%)", "Frequent (~4%)", "High (~6%)"],
             width=130,
             height=26,
-            fg_color="#1e2230",
-            button_color="#2d3348"
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0"
         )
         self.opt_mistake_freq.set(freq_default)
         self.opt_mistake_freq.pack(side="left", padx=6)
@@ -412,7 +422,7 @@ class SettingsDialog(ctk.CTkToplevel):
     def _build_rest_tab(self, tab):
         rp_cfg = self.config_data.get("random_pause", {})
 
-        c1 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c1 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c1.pack(fill="x", padx=10, pady=6)
 
         self.chk_rest_enabled = ctk.CTkCheckBox(
@@ -425,14 +435,14 @@ class SettingsDialog(ctk.CTkToplevel):
         self.chk_rest_enabled.pack(anchor="w", padx=12, pady=10)
 
         # Work Session Interval settings (Minutes)
-        c2 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c2 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c2.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c2,
             text="Work Duration Before Break (Minutes)",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         ctk.CTkLabel(
@@ -470,21 +480,23 @@ class SettingsDialog(ctk.CTkToplevel):
                 text=label,
                 height=22,
                 font=ctk.CTkFont(size=10),
-                fg_color="#1e2230",
-                hover_color="#2d3348",
+                fg_color="#161825",
+                hover_color="#1e2238",
+                border_width=1,
+                border_color="#252840",
                 command=lambda mn=mn, mx=mx: self._set_work_interval(mn, mx)
             )
             btn.pack(side="left", padx=2)
 
         # Duration settings (Minutes)
-        c3 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c3 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c3.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             c3,
             text="Break Duration (Minutes)",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         ctk.CTkLabel(
@@ -523,8 +535,10 @@ class SettingsDialog(ctk.CTkToplevel):
                 text=label,
                 height=22,
                 font=ctk.CTkFont(size=10),
-                fg_color="#1e2230",
-                hover_color="#2d3348",
+                fg_color="#161825",
+                hover_color="#1e2238",
+                border_width=1,
+                border_color="#252840",
                 command=lambda mn=mn, mx=mx: self._set_break_duration(mn, mx)
             )
             btn.pack(side="left", padx=2)
@@ -552,7 +566,7 @@ class SettingsDialog(ctk.CTkToplevel):
         mouse_cfg = self.config_data.get("mouse", {})
         line_cfg = mouse_cfg.get("line_interaction", {})
 
-        c1 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c1 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c1.pack(fill="x", padx=10, pady=6)
 
         self.chk_mouse_enabled = ctk.CTkCheckBox(
@@ -564,10 +578,10 @@ class SettingsDialog(ctk.CTkToplevel):
         self.chk_mouse_enabled.select() if line_cfg.get("enabled", True) else self.chk_mouse_enabled.deselect()
         self.chk_mouse_enabled.pack(anchor="w", padx=12, pady=10)
 
-        c2 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c2 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c2.pack(fill="x", padx=10, pady=6)
 
-        ctk.CTkLabel(c2, text="Movement Cadence & Kinematics", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8").pack(anchor="w", padx=12, pady=(10, 2))
+        ctk.CTkLabel(c2, text="Movement Cadence & Kinematics", font=ctk.CTkFont(size=12, weight="bold"), text_color="#a78bfa").pack(anchor="w", padx=12, pady=(10, 2))
 
         m_row1 = ctk.CTkFrame(c2, fg_color="transparent")
         m_row1.pack(fill="x", padx=12, pady=(4, 6))
@@ -591,7 +605,11 @@ class SettingsDialog(ctk.CTkToplevel):
             m_row2,
             values=["Curved (Human Bezier & Micro-Jitter)", "Smooth (Eased Direct)", "Direct"],
             width=240,
-            height=26
+            height=26,
+            fg_color="#161825",
+            button_color="#1e2238",
+            button_hover_color="#252840",
+            text_color="#c4c9e0"
         )
         prof_val = mouse_cfg.get("movement_profile", "curved").lower()
         if "smooth" in prof_val:
@@ -603,10 +621,10 @@ class SettingsDialog(ctk.CTkToplevel):
         self.opt_mouse_profile.pack(side="left", padx=(6, 10))
 
         # Target Coordinates Card
-        c3 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c3 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c3.pack(fill="x", padx=10, pady=6)
 
-        ctk.CTkLabel(c3, text="Safe Target Coordinates", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8").pack(anchor="w", padx=12, pady=(10, 2))
+        ctk.CTkLabel(c3, text="Safe Target Coordinates", font=ctk.CTkFont(size=12, weight="bold"), text_color="#a78bfa").pack(anchor="w", padx=12, pady=(10, 2))
         ctk.CTkLabel(c3, text="Safe screen location where the cursor will naturally move during breaks.", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(anchor="w", padx=12, pady=(0, 6))
 
         coord_row = ctk.CTkFrame(c3, fg_color="transparent")
@@ -626,21 +644,25 @@ class SettingsDialog(ctk.CTkToplevel):
             coord_row,
             text="📍 Pick Position (2s delay)",
             height=26,
-            fg_color="#1e293b",
-            hover_color="#334155",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#8b5cf6",
+            border_width=1,
+            border_color="#252840",
+            corner_radius=6,
             command=self._handle_pick_mouse_pos
         )
         self.btn_pick_pos.pack(side="left")
 
         # Action button to test natural human mouse movement live
-        test_frame = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        test_frame = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         test_frame.pack(fill="x", padx=10, pady=6)
 
         ctk.CTkLabel(
             test_frame,
             text="Interactive Behavior Verification",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color="#38bdf8"
+            text_color="#a78bfa"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
         ctk.CTkLabel(
@@ -657,8 +679,11 @@ class SettingsDialog(ctk.CTkToplevel):
             t_row,
             text="▶ Test Natural Mouse Movement",
             font=ctk.CTkFont(size=11, weight="bold"),
-            fg_color="#4f46e5",
-            hover_color="#4338ca",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#8b5cf6",
+            border_width=1,
+            border_color="#7c3aed",
             cursor="hand2",
             height=28,
             command=self._handle_test_mouse_move
@@ -667,7 +692,7 @@ class SettingsDialog(ctk.CTkToplevel):
 
     def _handle_test_mouse_move(self):
         """Test the natural human-like mouse movement live."""
-        self._safe_update_test_mouse_btn(text="Moving mouse naturally...", state="disabled", fg_color="#7c3aed")
+        self._safe_update_test_mouse_btn(text="⏳ Moving mouse naturally...", state="disabled", fg_color="#7c3aed")
         def worker():
             try:
                 from automation.mouse_controller import mouse_ctrl
@@ -682,7 +707,7 @@ class SettingsDialog(ctk.CTkToplevel):
                 text="✔ Natural Move Complete!", state="normal", fg_color="#059669"
             ))
             self._safe_after(2000, lambda: self._safe_update_test_mouse_btn(
-                text="▶ Test Natural Mouse Movement", fg_color="#4f46e5"
+                text="▶ Test Natural Mouse Movement", fg_color="#161825"
             ))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -726,10 +751,10 @@ class SettingsDialog(ctk.CTkToplevel):
         safety_cfg = self.config_data.get("safety", {})
         editor_cfg = self.config_data.get("editor", {})
 
-        c1 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c1 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c1.pack(fill="x", padx=10, pady=6)
 
-        ctk.CTkLabel(c1, text="Automation Startup & Safety", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8").pack(anchor="w", padx=12, pady=(10, 2))
+        ctk.CTkLabel(c1, text="Automation Startup & Safety", font=ctk.CTkFont(size=12, weight="bold"), text_color="#a78bfa").pack(anchor="w", padx=12, pady=(10, 2))
 
         cd_row = ctk.CTkFrame(c1, fg_color="transparent")
         cd_row.pack(fill="x", padx=12, pady=(4, 4))
@@ -752,8 +777,10 @@ class SettingsDialog(ctk.CTkToplevel):
                 width=52 if "Instant" not in p_label else 72,
                 height=22,
                 font=ctk.CTkFont(size=10),
-                fg_color="#1e2230",
-                hover_color="#2d3348",
+                fg_color="#161825",
+                hover_color="#1e2238",
+                border_width=1,
+                border_color="#252840",
                 command=lambda val=p_sec: self._set_countdown_value(val)
             )
             btn.pack(side="left", padx=2)
@@ -768,16 +795,16 @@ class SettingsDialog(ctk.CTkToplevel):
         self.chk_failsafe.pack(anchor="w", padx=12, pady=(4, 10))
 
         # Editor settings
-        c2 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c2 = ctk.CTkFrame(tab, fg_color="#0f1020", corner_radius=10, border_width=1, border_color="#1a1d2e")
         c2.pack(fill="x", padx=10, pady=6)
 
-        ctk.CTkLabel(c2, text="Editor Formatting & Visual Behavior", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8").pack(anchor="w", padx=12, pady=(10, 2))
+        ctk.CTkLabel(c2, text="Editor Formatting & Visual Behavior", font=ctk.CTkFont(size=12, weight="bold"), text_color="#a78bfa").pack(anchor="w", padx=12, pady=(10, 2))
 
         ed_row = ctk.CTkFrame(c2, fg_color="transparent")
         ed_row.pack(fill="x", padx=12, pady=(4, 6))
 
         ctk.CTkLabel(ed_row, text="Tab Indentation Width:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.opt_indent = ctk.CTkOptionMenu(ed_row, values=["4 spaces", "2 spaces", "8 spaces"], width=110, height=26)
+        self.opt_indent = ctk.CTkOptionMenu(ed_row, values=["4 spaces", "2 spaces", "8 spaces"], width=110, height=26, fg_color="#161825", button_color="#1e2238", button_hover_color="#252840", text_color="#c4c9e0")
         curr_indent = int(editor_cfg.get("indent_width", 4))
         self.opt_indent.set(f"{curr_indent} spaces")
         self.opt_indent.pack(side="left", padx=(8, 10))
@@ -804,7 +831,7 @@ class SettingsDialog(ctk.CTkToplevel):
     # FOOTER ACTIONS (SAVE & APPLY, RESET, CANCEL)
     # -------------------------------------------------------------------------
     def _create_footer_actions(self):
-        ftr = ctk.CTkFrame(self, fg_color="#111319", height=50, corner_radius=0)
+        ftr = ctk.CTkFrame(self, fg_color="#0f1020", height=52, corner_radius=0, border_width=1, border_color="#1a1d2e")
         ftr.pack(fill="x", side="bottom")
         ftr.pack_propagate(False)
 
@@ -812,9 +839,11 @@ class SettingsDialog(ctk.CTkToplevel):
             ftr,
             text="💾 Save & Apply",
             font=ctk.CTkFont(size=12, weight="bold"),
-            fg_color="#059669",
-            hover_color="#10b981",
-            width=120,
+            fg_color="#7c3aed",
+            hover_color="#6d28d9",
+            text_color="#f0ebff",
+            width=130,
+            corner_radius=8,
             command=self._handle_save
         )
         btn_save.pack(side="right", padx=(6, 16), pady=10)
@@ -823,9 +852,13 @@ class SettingsDialog(ctk.CTkToplevel):
             ftr,
             text="✖ Cancel",
             font=ctk.CTkFont(size=12),
-            fg_color="#334155",
-            hover_color="#475569",
+            fg_color="#161825",
+            hover_color="#1e2238",
+            text_color="#94a3b8",
+            border_width=1,
+            border_color="#252840",
             width=80,
+            corner_radius=8,
             command=self.destroy
         )
         btn_cancel.pack(side="right", padx=6, pady=10)
@@ -834,9 +867,13 @@ class SettingsDialog(ctk.CTkToplevel):
             ftr,
             text="🔄 Defaults",
             font=ctk.CTkFont(size=11),
-            fg_color="#1e2230",
-            hover_color="#2d3348",
+            fg_color="#0f1020",
+            hover_color="#161825",
+            text_color="#6b7280",
+            border_width=1,
+            border_color="#1a1d2e",
             width=80,
+            corner_radius=8,
             command=self._handle_reset_defaults
         )
         btn_reset.pack(side="left", padx=16, pady=10)
