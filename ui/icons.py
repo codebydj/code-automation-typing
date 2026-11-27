@@ -66,28 +66,15 @@ def _ctk_img(pil_img: Image.Image, display_size: Tuple[int, int], master=None) -
 # =============================================================================
 
 def get_app_logo_image(size: int = 30, master=None) -> ctk.CTkImage:
-    """Electric violet-to-indigo gradient rounded tile with white launch arrow."""
+    """Clean professional blue rounded badge with crisp white pilot arrow."""
     def _render(img, draw, big, s):
         pad = 2 * s
         r = 7 * s
-        # Gradient tile
-        tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-        tdraw = ImageDraw.Draw(tile)
-        for y in range(pad, big - pad):
-            t = (y - pad) / max(1, (big - 2 * pad))
-            cr = int(139 * (1 - t) + 91 * t)
-            cg = int(92 * (1 - t) + 33 * t)
-            cb = int(246 * (1 - t) + 182 * t)
-            tdraw.line([(pad, y), (big - pad, y)], fill=(cr, cg, cb, 255))
-        mask = Image.new("L", (big, big), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([pad, pad, big - pad, big - pad], radius=r, fill=255)
-        img.paste(tile, (0, 0), mask)
-
-        # Highlight border
         draw.rounded_rectangle(
             [pad, pad, big - pad, big - pad],
             radius=r,
-            outline=(196, 181, 253, 140),
+            fill=(79, 140, 255, 255),
+            outline=(120, 170, 255, 160),
             width=max(1, s)
         )
 
@@ -99,9 +86,9 @@ def get_app_logo_image(size: int = 30, master=None) -> ctk.CTkImage:
             (big * 0.46, big * 0.56),
         ]
         draw.polygon(pts, fill=(255, 255, 255, 245))
-        draw.line([(big * 0.46, big * 0.56), (big * 0.77, big * 0.24)], fill=(124, 58, 237, 210), width=max(1, int(1.3 * s)))
+        draw.line([(big * 0.46, big * 0.56), (big * 0.77, big * 0.24)], fill=(45, 95, 200, 220), width=max(1, int(1.3 * s)))
 
-    pil_img = _get_or_render(("app_logo", size), size * 2, _render)
+    pil_img = _get_or_render(("app_logo_blue", size), size * 2, _render)
     return _ctk_img(pil_img, (size, size), master=master)
 
 
@@ -112,49 +99,38 @@ def get_window_photo_icon(master=None) -> ImageTk.PhotoImage:
     return ImageTk.PhotoImage(pil_img, **kw)
 
 
-def get_hero_target_image(size: int = 48, master=None) -> ctk.CTkImage:
-    """Glowing purple circular target/bullseye icon for the Typing Speed hero card."""
-    key = ("hero_target", size)
+def get_hero_target_image(size: int = 44, master=None) -> ctk.CTkImage:
+    """Clean slate/blue circular speedometer-target icon without heavy glow."""
+    key = ("hero_target_slate", size)
     if key not in _PIL_CACHE:
         scale = 4
         big = size * 2 * scale
         img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-        glow = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-        gdraw = ImageDraw.Draw(glow)
+        draw = ImageDraw.Draw(img)
 
         cx, cy = big // 2, big // 2
-        rad = int(big * 0.36)
-        gdraw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=(99, 102, 241, 180))
-        glow = glow.filter(ImageFilter.GaussianBlur(radius=int(big * 0.12)))
-        img.alpha_composite(glow)
-
-        draw = ImageDraw.Draw(img)
-        # Main orb
-        orb_r = int(big * 0.32)
+        orb_r = int(big * 0.40)
         draw.ellipse(
             [cx - orb_r, cy - orb_r, cx + orb_r, cy + orb_r],
-            fill=(79, 70, 229, 255),
-            outline=(165, 180, 252, 210),
-            width=max(2, int(big * 0.02))
+            fill=(39, 45, 57, 255),
+            outline=(79, 140, 255, 220),
+            width=max(2, int(big * 0.035))
         )
-        # Inner glow ring
-        r2 = int(big * 0.21)
+        r2 = int(big * 0.24)
         draw.ellipse(
             [cx - r2, cy - r2, cx + r2, cy + r2],
-            outline=(255, 255, 255, 220),
-            width=max(2, int(big * 0.024))
+            outline=(54, 207, 201, 220),
+            width=max(2, int(big * 0.028))
         )
-        # Crosshairs
-        tick = int(big * 0.27)
-        gap = int(big * 0.09)
-        lw = max(2, int(big * 0.022))
-        draw.line([(cx - tick, cy), (cx - gap, cy)], fill=(255, 255, 255, 235), width=lw)
-        draw.line([(cx + gap, cy), (cx + tick, cy)], fill=(255, 255, 255, 235), width=lw)
-        draw.line([(cx, cy - tick), (cx, cy - gap)], fill=(255, 255, 255, 235), width=lw)
-        draw.line([(cx, cy + gap), (cx, cy + tick)], fill=(255, 255, 255, 235), width=lw)
-        # Center dot
-        dr = int(big * 0.05)
-        draw.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=(255, 255, 255, 255))
+        tick = int(big * 0.31)
+        gap = int(big * 0.11)
+        lw = max(2, int(big * 0.025))
+        draw.line([(cx - tick, cy), (cx - gap, cy)], fill=(232, 236, 244, 230), width=lw)
+        draw.line([(cx + gap, cy), (cx + tick, cy)], fill=(232, 236, 244, 230), width=lw)
+        draw.line([(cx, cy - tick), (cx, cy - gap)], fill=(232, 236, 244, 230), width=lw)
+        draw.line([(cx, cy + gap), (cx, cy + tick)], fill=(232, 236, 244, 230), width=lw)
+        dr = int(big * 0.06)
+        draw.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=(79, 140, 255, 255))
 
         _PIL_CACHE[key] = img.resize((size * 2, size * 2), Image.Resampling.LANCZOS)
 
@@ -319,8 +295,8 @@ def get_lang_badge_icon(language: str, size: int = 14, master=None) -> ctk.CTkIm
         "JavaScript": "#f59e0b",
         "HTML": "#f97316",
         "CSS": "#38bdf8",
-        "SQL": "#34d399",
-        "Plain Text": "#94a3b8",
+        "SQL": "#22C55E",
+        "Plain Text": "#A4ADBD",
     }
-    c = colors.get(language, "#a78bfa")
+    c = colors.get(language, "#4F8CFF")
     return get_icon("code_file", color=c, size=size, master=master)

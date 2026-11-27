@@ -44,10 +44,10 @@ class InlineSettingsPanel(ctk.CTkFrame):
     ):
         super().__init__(
             master,
-            fg_color="#0e0f1a",
-            corner_radius=10,
+            fg_color="#1C2029",
+            corner_radius=8,
             border_width=1,
-            border_color="#1f2238",
+            border_color="#343B49",
             **kwargs
         )
         self._is_destroyed = False
@@ -141,19 +141,19 @@ class InlineSettingsPanel(ctk.CTkFrame):
     # =========================================================================
 
 
-    def _icon(self, name: str, color: str = "#c4c9e0", size: int = 14):
+    def _icon(self, name: str, color: str = "#A4ADBD", size: int = 15):
         return get_icon(name, color, size, master=self._tk_root)
 
     def _build_segmented_tabs(self):
         bar = ctk.CTkFrame(
             self,
-            fg_color="#121424",
-            corner_radius=10,
+            fg_color="#171A21",
+            corner_radius=8,
             border_width=1,
-            border_color="#1f2238",
-            height=42
+            border_color="#343B49",
+            height=46
         )
-        bar.grid(row=0, column=0, sticky="ew", padx=10, pady=(10, 6))
+        bar.grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 8))
         for i in range(len(self.TAB_DEFS)):
             bar.grid_columnconfigure(i, weight=1)
 
@@ -161,18 +161,18 @@ class InlineSettingsPanel(ctk.CTkFrame):
             btn = ctk.CTkButton(
                 bar,
                 text=label,
-                image=self._icon(icon_name, "#c4c9e0", 14),
+                image=self._icon(icon_name, "#A4ADBD", 15),
                 compound="left",
-                font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-                height=30,
-                corner_radius=8,
+                font=ctk.CTkFont(family="Segoe UI", size=13),
+                height=34,
+                corner_radius=6,
                 fg_color="transparent",
-                hover_color="#1e223a",
-                text_color="#94a3b8",
+                hover_color="#272D39",
+                text_color="#A4ADBD",
                 cursor="hand2",
                 command=lambda k=key: self.select_tab(k)
             )
-            btn.grid(row=0, column=idx, sticky="ew", padx=3, pady=4)
+            btn.grid(row=0, column=idx, sticky="ew", padx=4, pady=5)
             self._tab_buttons[key] = btn
 
     def select_tab(self, tab_key: str):
@@ -182,7 +182,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self._active_tab = tab_key
         for k, frame in self._tab_frames.items():
             if k == tab_key:
-                frame.grid(row=1, column=0, sticky="nsew", padx=6, pady=2)
+                frame.grid(row=1, column=0, sticky="nsew", padx=8, pady=4)
             else:
                 frame.grid_forget()
 
@@ -190,17 +190,19 @@ class InlineSettingsPanel(ctk.CTkFrame):
             btn = self._tab_buttons[k]
             if k == tab_key:
                 btn.configure(
-                    fg_color="#7c3aed",
-                    hover_color="#6d28d9",
-                    text_color="#ffffff",
-                    image=self._icon(icon_name, "#ffffff", 14)
+                    fg_color="#4F8CFF",
+                    hover_color="#3B7BE8",
+                    text_color="#FFFFFF",
+                    font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+                    image=self._icon(icon_name, "#FFFFFF", 15)
                 )
             else:
                 btn.configure(
                     fg_color="transparent",
-                    hover_color="#1e223a",
-                    text_color="#94a3b8",
-                    image=self._icon(icon_name, "#94a3b8", 14)
+                    hover_color="#272D39",
+                    text_color="#A4ADBD",
+                    font=ctk.CTkFont(family="Segoe UI", size=13),
+                    image=self._icon(icon_name, "#A4ADBD", 15)
                 )
 
     def _build_tab_containers(self):
@@ -208,8 +210,8 @@ class InlineSettingsPanel(ctk.CTkFrame):
             sf = ctk.CTkScrollableFrame(
                 self,
                 fg_color="transparent",
-                scrollbar_button_color="#252840",
-                scrollbar_button_hover_color="#4c1d95"
+                scrollbar_button_color="#343B49",
+                scrollbar_button_hover_color="#4F8CFF"
             )
             sf.grid_columnconfigure(0, weight=1)
             self._tab_frames[key] = sf
@@ -222,25 +224,25 @@ class InlineSettingsPanel(ctk.CTkFrame):
     def _make_card(self, parent, hero: bool = False) -> ctk.CTkFrame:
         return ctk.CTkFrame(
             parent,
-            fg_color="#15162c" if hero else "#111321",
-            corner_radius=12,
+            fg_color="#222733",
+            corner_radius=8,
             border_width=1,
-            border_color="#3b2d70" if hero else "#1f2238"
+            border_color="#343B49"
         )
 
-    def _make_card_title(self, parent, title: str, icon_name: str, icon_color: str = "#a78bfa"):
+    def _make_card_title(self, parent, title: str, icon_name: str, icon_color: str = "#4F8CFF"):
         row = ctk.CTkFrame(parent, fg_color="transparent")
-        row.pack(fill="x", padx=12, pady=(10, 4))
+        row.pack(fill="x", padx=16, pady=(14, 6))
         ctk.CTkLabel(
             row,
             text="",
-            image=self._icon(icon_name, icon_color, 15)
-        ).pack(side="left", padx=(0, 6))
+            image=self._icon(icon_name, icon_color, 16)
+        ).pack(side="left", padx=(0, 8))
         ctk.CTkLabel(
             row,
             text=title,
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            text_color="#f1f5f9"
+            font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"),
+            text_color="#E8ECF4"
         ).pack(side="left")
         return row
 
@@ -254,73 +256,75 @@ class InlineSettingsPanel(ctk.CTkFrame):
 
         # --- HERO CARD: TYPING SPEED ---
         c1 = self._make_card(tab, hero=True)
-        c1.pack(fill="x", padx=6, pady=(4, 6))
+        c1.pack(fill="x", padx=6, pady=(6, 8))
 
         top_row = ctk.CTkFrame(c1, fg_color="transparent")
-        top_row.pack(fill="x", padx=12, pady=(12, 8))
+        top_row.pack(fill="x", padx=16, pady=(14, 10))
 
         ctk.CTkLabel(
             top_row,
             text="",
-            image=get_hero_target_image(44, master=self._tk_root)
-        ).pack(side="left", padx=(0, 10))
+            image=get_hero_target_image(46, master=self._tk_root)
+        ).pack(side="left", padx=(0, 12))
 
         title_col = ctk.CTkFrame(top_row, fg_color="transparent")
         title_col.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(
             title_col,
             text="Typing Speed",
-            font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
-            text_color="#f8fafc"
+            font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
+            text_color="#E8ECF4"
         ).pack(anchor="w")
         ctk.CTkLabel(
             title_col,
             text="Set exact or custom typing rate",
-            font=ctk.CTkFont(family="Segoe UI", size=11),
-            text_color="#94a3b8"
-        ).pack(anchor="w")
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        ).pack(anchor="w", pady=(2, 0))
 
         self.lbl_cps_badge = ctk.CTkLabel(
             top_row,
             text=f" {current_speed:.1f} CPS",
-            image=self._icon("bolt", "#e9d5ff", 12),
+            image=self._icon("bolt", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            fg_color="#3b2678",
-            text_color="#f3e8ff",
-            corner_radius=8,
-            padx=10,
-            pady=4
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            fg_color="#272D39",
+            text_color="#E8ECF4",
+            corner_radius=6,
+            padx=12,
+            pady=6
         )
-        self.lbl_cps_badge.pack(side="right", padx=(6, 0))
+        self.lbl_cps_badge.pack(side="right", padx=(8, 0))
 
         # Slider + Numeric Entry row
         speed_row = ctk.CTkFrame(c1, fg_color="transparent")
-        speed_row.pack(fill="x", padx=12, pady=(2, 8))
+        speed_row.pack(fill="x", padx=16, pady=(4, 10))
 
         self.slider_speed = ctk.CTkSlider(
             speed_row,
             from_=0.5,
             to=10.0,
             number_of_steps=95,
-            progress_color="#7c3aed",
-            button_color="#a78bfa",
-            button_hover_color="#c4b5fd",
-            fg_color="#232542",
+            height=20,
+            button_length=16,
+            progress_color="#4F8CFF",
+            button_color="#E8ECF4",
+            button_hover_color="#4F8CFF",
+            fg_color="#343B49",
             command=self._on_slider_speed_change
         )
         self.slider_speed.set(min(10.0, max(0.5, current_speed)))
-        self.slider_speed.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        self.slider_speed.pack(side="left", fill="x", expand=True, padx=(0, 12))
 
         self.ent_speed = ctk.CTkEntry(
             speed_row,
-            width=58,
-            height=28,
-            fg_color="#0b0c16",
-            border_color="#2e3152",
-            text_color="#f8fafc",
+            width=68,
+            height=34,
+            fg_color="#171A21",
+            border_color="#343B49",
+            text_color="#E8ECF4",
             justify="center",
-            font=ctk.CTkFont(family="Consolas", size=12, weight="bold")
+            font=ctk.CTkFont(family="Consolas", size=14, weight="bold")
         )
         self.ent_speed.insert(0, f"{current_speed:.1f}")
         self.ent_speed.pack(side="left")
@@ -329,44 +333,47 @@ class InlineSettingsPanel(ctk.CTkFrame):
         ctk.CTkLabel(
             speed_row,
             text="CPS",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            text_color="#94a3b8"
-        ).pack(side="left", padx=(6, 0))
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#A4ADBD"
+        ).pack(side="left", padx=(8, 0))
 
-        # Preset pills row
-        presets_row = ctk.CTkFrame(c1, fg_color="transparent")
-        presets_row.pack(fill="x", padx=12, pady=(0, 12))
+        # Preset pills grid (cleanly wrapped into rows of 4 so never clipped)
+        presets_wrap = ctk.CTkFrame(c1, fg_color="transparent")
+        presets_wrap.pack(fill="x", padx=16, pady=(2, 14))
         ctk.CTkLabel(
-            presets_row,
-            text="Preset:",
-            font=ctk.CTkFont(size=10),
-            text_color="#64748b"
-        ).pack(side="left", padx=(0, 4))
+            presets_wrap,
+            text="Quick Presets:",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        ).pack(anchor="w", pady=(0, 6))
 
-        for p in [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0]:
+        presets_grid = ctk.CTkFrame(presets_wrap, fg_color="transparent")
+        presets_grid.pack(fill="x")
+        for idx, p in enumerate([1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0]):
+            r_i, c_i = divmod(idx, 4)
             btn = ctk.CTkButton(
-                presets_row,
+                presets_grid,
                 text=f"{p:g} CPS",
-                width=46,
-                height=24,
+                width=72,
+                height=30,
                 corner_radius=6,
-                font=ctk.CTkFont(size=10, weight="bold"),
-                fg_color="#1b1d33",
-                hover_color="#2a2d4d",
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                fg_color="#272D39",
+                hover_color="#323947",
                 border_width=1,
-                border_color="#2a2e4d",
-                text_color="#cbd5e1",
+                border_color="#343B49",
+                text_color="#E8ECF4",
                 cursor="hand2",
                 command=lambda val=p: self._set_speed_value(val)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=r_i, column=c_i, padx=(0, 6), pady=(0, 6), sticky="w")
             self._speed_preset_btns[p] = btn
         self._highlight_speed_preset(current_speed)
 
         # --- CARD 2: TIMING CADENCE MODE ---
         c2 = self._make_card(tab)
-        c2.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c2, "Timing Cadence Mode", "clock", "#a78bfa")
+        c2.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c2, "Timing Cadence Mode", "clock", "#4F8CFF")
 
         self.mode_var = tk.StringVar(
             value="Difficulty-Based" if typing_cfg.get("timing_mode", "difficulty") == "difficulty" else "Fixed CPS"
@@ -374,95 +381,101 @@ class InlineSettingsPanel(ctk.CTkFrame):
 
         rb1 = ctk.CTkRadioButton(
             c2,
-            text="Dynamic Character Difficulty (Natural human pacing & symbol effort)",
+            text="Dynamic Character Difficulty (Natural pacing & symbol effort)",
             variable=self.mode_var,
             value="Difficulty-Based",
-            font=ctk.CTkFont(size=11),
-            text_color="#e2e8f0",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#475569",
+            radiobutton_width=20,
+            radiobutton_height=20,
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
             command=self._on_any_setting_changed
         )
-        rb1.pack(anchor="w", padx=14, pady=(4, 4))
+        rb1.pack(anchor="w", padx=16, pady=(6, 6))
 
         rb2 = ctk.CTkRadioButton(
             c2,
-            text="Fixed CPS (Metronomic steady pace, exact delay = 1 / CPS)",
+            text="Fixed CPS (Steady metronomic delay = 1 / CPS)",
             variable=self.mode_var,
             value="Fixed CPS",
-            font=ctk.CTkFont(size=11),
-            text_color="#cbd5e1",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#475569",
+            radiobutton_width=20,
+            radiobutton_height=20,
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#A4ADBD",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
             command=self._on_any_setting_changed
         )
-        rb2.pack(anchor="w", padx=14, pady=(2, 12))
+        rb2.pack(anchor="w", padx=16, pady=(2, 16))
 
         # --- CARD 3: FINE DELAYS ---
         c3 = self._make_card(tab)
-        c3.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c3, "Fine Delays (Punctuation & Newline Pauses)", "timer", "#a78bfa")
+        c3.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c3, "Fine Delays (Punctuation & Newline)", "timer", "#36CFC9")
 
         delays_row = ctk.CTkFrame(c3, fg_color="transparent")
-        delays_row.pack(fill="x", padx=12, pady=(4, 12))
+        delays_row.pack(fill="x", padx=16, pady=(6, 16))
 
-        ctk.CTkLabel(delays_row, text="Punctuation Pause:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        ctk.CTkLabel(delays_row, text="Punctuation:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.ent_punct = ctk.CTkEntry(
             delays_row,
-            width=52,
-            height=26,
-            fg_color="#0b0c16",
-            border_color="#2e3152",
-            text_color="#f8fafc",
+            width=68,
+            height=32,
+            fg_color="#171A21",
+            border_color="#343B49",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Consolas", size=14),
             justify="center"
         )
         self.ent_punct.insert(0, str(int(float(typing_cfg.get("punct_delay", 0.150)) * 1000)))
-        self.ent_punct.pack(side="left", padx=(6, 4))
+        self.ent_punct.pack(side="left", padx=(8, 4))
         self.ent_punct.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left", padx=(0, 14))
+        ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left", padx=(0, 18))
 
-        ctk.CTkLabel(delays_row, text="Newline Pause:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        ctk.CTkLabel(delays_row, text="Newline:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.ent_newline = ctk.CTkEntry(
             delays_row,
-            width=52,
-            height=26,
-            fg_color="#0b0c16",
-            border_color="#2e3152",
-            text_color="#f8fafc",
+            width=68,
+            height=32,
+            fg_color="#171A21",
+            border_color="#343B49",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Consolas", size=14),
             justify="center"
         )
         self.ent_newline.insert(0, str(int(float(typing_cfg.get("newline_delay", 0.250)) * 1000)))
-        self.ent_newline.pack(side="left", padx=(6, 4))
+        self.ent_newline.pack(side="left", padx=(8, 4))
         self.ent_newline.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
+        ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left")
 
         # --- CARD 4: HUMAN MISTAKES & ALIGNMENT ---
         c4 = self._make_card(tab)
-        c4.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c4, "Human Mistakes Simulation & Alignment Control", "human", "#a78bfa")
+        c4.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c4, "Human Mistakes & Alignment", "human", "#4F8CFF")
 
         mistakes_cfg = self.config_data.get("mistakes", {})
         self.chk_mistakes = ctk.CTkCheckBox(
             c4,
-            text="Simulate realistic human typos (mistypes, pauses, backspaces)",
-            font=ctk.CTkFont(size=11),
-            text_color="#f1f5f9",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
-            checkbox_width=18,
-            checkbox_height=18,
+            text="Simulate realistic human typos (mistype, pause, backspace)",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_mistakes.select() if mistakes_cfg.get("enabled", True) else self.chk_mistakes.deselect()
-        self.chk_mistakes.pack(anchor="w", padx=12, pady=(4, 6))
+        self.chk_mistakes.pack(anchor="w", padx=16, pady=(6, 10))
 
         mistake_row = ctk.CTkFrame(c4, fg_color="transparent")
-        mistake_row.pack(fill="x", padx=14, pady=(0, 6))
+        mistake_row.pack(fill="x", padx=16, pady=(0, 10))
 
-        ctk.CTkLabel(mistake_row, text="Mode:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+        ctk.CTkLabel(mistake_row, text="Mode:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
         curr_mode = mistakes_cfg.get("mode", "both").lower()
         mode_default = "Mixed (Both)"
         if "word" in curr_mode:
@@ -473,19 +486,19 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.opt_mistake_mode = ctk.CTkOptionMenu(
             mistake_row,
             values=["Mixed (Both)", "Word Mistakes", "Char Typos"],
-            width=128,
-            height=26,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#e2e8f0",
-            font=ctk.CTkFont(size=11),
+            width=142,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
             command=lambda _v: self._on_any_setting_changed()
         )
         self.opt_mistake_mode.set(mode_default)
-        self.opt_mistake_mode.pack(side="left", padx=(6, 10))
+        self.opt_mistake_mode.pack(side="left", padx=(8, 12))
 
-        ctk.CTkLabel(mistake_row, text="Freq:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+        ctk.CTkLabel(mistake_row, text="Freq:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
         current_chance = float(mistakes_cfg.get("chance", 0.02))
         freq_default = "Normal (~2%)"
         if current_chance <= 0.015:
@@ -498,32 +511,32 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.opt_mistake_freq = ctk.CTkOptionMenu(
             mistake_row,
             values=["Low (~1%)", "Normal (~2%)", "Frequent (~4%)", "High (~6%)"],
-            width=116,
-            height=26,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#e2e8f0",
-            font=ctk.CTkFont(size=11),
+            width=132,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
             command=lambda _v: self._on_any_setting_changed()
         )
         self.opt_mistake_freq.set(freq_default)
-        self.opt_mistake_freq.pack(side="left", padx=(6, 0))
+        self.opt_mistake_freq.pack(side="left", padx=(8, 0))
 
         self.chk_smart_indent = ctk.CTkCheckBox(
             c4,
             text="Smart Auto-Indent Compensation (Prevents staircase drift)",
-            font=ctk.CTkFont(size=11),
-            text_color="#cbd5e1",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
-            checkbox_width=18,
-            checkbox_height=18,
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_smart_indent.select() if typing_cfg.get("smart_indent", False) else self.chk_smart_indent.deselect()
-        self.chk_smart_indent.pack(anchor="w", padx=12, pady=(2, 12))
+        self.chk_smart_indent.pack(anchor="w", padx=16, pady=(2, 16))
 
     # =========================================================================
     # TAB 2: REST BREAKS
@@ -533,100 +546,104 @@ class InlineSettingsPanel(ctk.CTkFrame):
         rp_cfg = self.config_data.get("random_pause", {})
 
         c1 = self._make_card(tab)
-        c1.pack(fill="x", padx=6, pady=(4, 6))
-        self._make_card_title(c1, "Human Rest Breaks", "coffee", "#34d399")
+        c1.pack(fill="x", padx=6, pady=(6, 8))
+        self._make_card_title(c1, "Human Rest Breaks", "coffee", "#22C55E")
 
         self.chk_rest_enabled = ctk.CTkCheckBox(
             c1,
             text="Enable Human Rest Breaks (Auto-pauses & auto-resumes)",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            text_color="#f8fafc",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_rest_enabled.select() if rp_cfg.get("enabled", True) else self.chk_rest_enabled.deselect()
-        self.chk_rest_enabled.pack(anchor="w", padx=12, pady=(4, 12))
+        self.chk_rest_enabled.pack(anchor="w", padx=16, pady=(6, 16))
 
         c2 = self._make_card(tab)
-        c2.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c2, "Work Duration Before Break (Minutes)", "clock", "#a78bfa")
+        c2.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c2, "Work Duration Before Break (Minutes)", "clock", "#4F8CFF")
 
         ctk.CTkLabel(
             c2,
             text="Works for a random duration in this range before taking a break.",
-            font=ctk.CTkFont(size=10),
-            text_color="#94a3b8"
-        ).pack(anchor="w", padx=12, pady=(0, 6))
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        ).pack(anchor="w", padx=16, pady=(0, 10))
 
         i_row = ctk.CTkFrame(c2, fg_color="transparent")
-        i_row.pack(fill="x", padx=12, pady=(0, 8))
+        i_row.pack(fill="x", padx=16, pady=(0, 10))
 
-        ctk.CTkLabel(i_row, text="From (min):", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_work_min_m = ctk.CTkEntry(i_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(i_row, text="From (min):", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_work_min_m = ctk.CTkEntry(i_row, width=64, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_work_min_m.insert(0, f"{float(rp_cfg.get('work_min_minutes', 20.0)):g}")
-        self.ent_work_min_m.pack(side="left", padx=(6, 14))
+        self.ent_work_min_m.pack(side="left", padx=(8, 16))
         self.ent_work_min_m.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
-        ctk.CTkLabel(i_row, text="To (min):", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_work_max_m = ctk.CTkEntry(i_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(i_row, text="To (min):", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_work_max_m = ctk.CTkEntry(i_row, width=64, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_work_max_m.insert(0, f"{float(rp_cfg.get('work_max_minutes', 25.0)):g}")
-        self.ent_work_max_m.pack(side="left", padx=(6, 0))
+        self.ent_work_max_m.pack(side="left", padx=(8, 0))
         self.ent_work_max_m.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
         w_pills = ctk.CTkFrame(c2, fg_color="transparent")
-        w_pills.pack(fill="x", padx=12, pady=(0, 12))
+        w_pills.pack(fill="x", padx=16, pady=(0, 16))
         for label, mn, mx in [("20–25m", 20, 25), ("15–20m", 15, 20), ("25–30m", 25, 30), ("1–2m Test", 1, 2)]:
             ctk.CTkButton(
                 w_pills,
                 text=label,
-                height=24,
-                width=68,
+                height=30,
+                width=78,
                 corner_radius=6,
-                font=ctk.CTkFont(size=10),
-                fg_color="#161825",
-                hover_color="#1e2238",
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#E8ECF4",
                 border_width=1,
-                border_color="#252840",
+                border_color="#343B49",
                 command=lambda a=mn, b=mx: self._set_work_interval(a, b)
-            ).pack(side="left", padx=2)
+            ).pack(side="left", padx=(0, 6))
 
         c3 = self._make_card(tab)
-        c3.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c3, "Break Duration (Minutes)", "timer", "#a78bfa")
+        c3.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c3, "Break Duration (Minutes)", "timer", "#36CFC9")
 
         d_row = ctk.CTkFrame(c3, fg_color="transparent")
-        d_row.pack(fill="x", padx=12, pady=(4, 8))
+        d_row.pack(fill="x", padx=16, pady=(6, 10))
 
-        ctk.CTkLabel(d_row, text="From (min):", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_break_min_m = ctk.CTkEntry(d_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(d_row, text="From (min):", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_break_min_m = ctk.CTkEntry(d_row, width=64, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_break_min_m.insert(0, f"{float(rp_cfg.get('break_min_minutes', 3.0)):g}")
-        self.ent_break_min_m.pack(side="left", padx=(6, 14))
+        self.ent_break_min_m.pack(side="left", padx=(8, 16))
         self.ent_break_min_m.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
-        ctk.CTkLabel(d_row, text="To (min):", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_break_max_m = ctk.CTkEntry(d_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(d_row, text="To (min):", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_break_max_m = ctk.CTkEntry(d_row, width=64, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_break_max_m.insert(0, f"{float(rp_cfg.get('break_max_minutes', 5.0)):g}")
-        self.ent_break_max_m.pack(side="left", padx=(6, 0))
+        self.ent_break_max_m.pack(side="left", padx=(8, 0))
         self.ent_break_max_m.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
         d_pills = ctk.CTkFrame(c3, fg_color="transparent")
-        d_pills.pack(fill="x", padx=12, pady=(0, 12))
+        d_pills.pack(fill="x", padx=16, pady=(0, 16))
         for label, mn, mx in [("3–5m", 3, 5), ("1–2m", 1, 2), ("5–10m", 5, 10), ("0.2–0.5m", 0.2, 0.5)]:
             ctk.CTkButton(
                 d_pills,
                 text=label,
-                height=24,
-                width=64,
+                height=30,
+                width=74,
                 corner_radius=6,
-                font=ctk.CTkFont(size=10),
-                fg_color="#161825",
-                hover_color="#1e2238",
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#E8ECF4",
                 border_width=1,
-                border_color="#252840",
+                border_color="#343B49",
                 command=lambda a=mn, b=mx: self._set_break_duration(a, b)
-            ).pack(side="left", padx=2)
+            ).pack(side="left", padx=(0, 6))
 
     # =========================================================================
     # TAB 3: MOUSE MOVEMENT
@@ -637,52 +654,55 @@ class InlineSettingsPanel(ctk.CTkFrame):
         line_cfg = mouse_cfg.get("line_interaction", {})
 
         c1 = self._make_card(tab)
-        c1.pack(fill="x", padx=6, pady=(4, 6))
-        self._make_card_title(c1, "Natural Mouse Movement", "mouse", "#a78bfa")
+        c1.pack(fill="x", padx=6, pady=(6, 8))
+        self._make_card_title(c1, "Natural Mouse Movement", "mouse", "#4F8CFF")
 
         self.chk_mouse_enabled = ctk.CTkCheckBox(
             c1,
             text="Move mouse naturally between lines (non-destructive)",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            text_color="#f8fafc",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_mouse_enabled.select() if line_cfg.get("enabled", True) else self.chk_mouse_enabled.deselect()
-        self.chk_mouse_enabled.pack(anchor="w", padx=12, pady=(4, 12))
+        self.chk_mouse_enabled.pack(anchor="w", padx=16, pady=(6, 16))
 
         c2 = self._make_card(tab)
-        c2.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c2, "Movement Cadence & Kinematics", "activity", "#a78bfa")
+        c2.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c2, "Movement Cadence & Kinematics", "activity", "#36CFC9")
 
         m_row1 = ctk.CTkFrame(c2, fg_color="transparent")
-        m_row1.pack(fill="x", padx=12, pady=(2, 6))
-        ctk.CTkLabel(m_row1, text="Every:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_mouse_min_lines = ctk.CTkEntry(m_row1, width=42, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        m_row1.pack(fill="x", padx=16, pady=(4, 10))
+        ctk.CTkLabel(m_row1, text="Every:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_mouse_min_lines = ctk.CTkEntry(m_row1, width=56, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_mouse_min_lines.insert(0, str(line_cfg.get("min_lines", 2)))
-        self.ent_mouse_min_lines.pack(side="left", padx=(6, 4))
+        self.ent_mouse_min_lines.pack(side="left", padx=(8, 6))
         self.ent_mouse_min_lines.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(m_row1, text="to", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
-        self.ent_mouse_max_lines = ctk.CTkEntry(m_row1, width=42, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(m_row1, text="to", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
+        self.ent_mouse_max_lines = ctk.CTkEntry(m_row1, width=56, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_mouse_max_lines.insert(0, str(line_cfg.get("max_lines", 5)))
-        self.ent_mouse_max_lines.pack(side="left", padx=(4, 6))
+        self.ent_mouse_max_lines.pack(side="left", padx=(6, 8))
         self.ent_mouse_max_lines.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(m_row1, text="lines", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+        ctk.CTkLabel(m_row1, text="lines", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
 
         m_row2 = ctk.CTkFrame(c2, fg_color="transparent")
-        m_row2.pack(fill="x", padx=12, pady=(2, 12))
-        ctk.CTkLabel(m_row2, text="Profile:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        m_row2.pack(fill="x", padx=16, pady=(4, 16))
+        ctk.CTkLabel(m_row2, text="Profile:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.opt_mouse_profile = ctk.CTkOptionMenu(
             m_row2,
             values=["Curved (Human Bezier)", "Smooth (Eased)", "Direct"],
-            width=195,
-            height=26,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#e2e8f0",
+            width=215,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
             command=lambda _v: self._on_any_setting_changed()
         )
         prof_val = mouse_cfg.get("movement_profile", "curved").lower()
@@ -692,36 +712,37 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self.opt_mouse_profile.set("Direct")
         else:
             self.opt_mouse_profile.set("Curved (Human Bezier)")
-        self.opt_mouse_profile.pack(side="left", padx=8)
+        self.opt_mouse_profile.pack(side="left", padx=10)
 
         c3 = self._make_card(tab)
-        c3.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c3, "Safe Target Coordinates & Test", "mouse", "#a78bfa")
+        c3.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c3, "Safe Target Coordinates & Test", "mouse", "#4F8CFF")
 
         coord_row = ctk.CTkFrame(c3, fg_color="transparent")
-        coord_row.pack(fill="x", padx=12, pady=(2, 8))
-        ctk.CTkLabel(coord_row, text="X:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_mouse_x = ctk.CTkEntry(coord_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        coord_row.pack(fill="x", padx=16, pady=(4, 12))
+        ctk.CTkLabel(coord_row, text="X:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_mouse_x = ctk.CTkEntry(coord_row, width=68, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_mouse_x.insert(0, str(line_cfg.get("target_x", 600)))
-        self.ent_mouse_x.pack(side="left", padx=(4, 10))
+        self.ent_mouse_x.pack(side="left", padx=(6, 12))
         self.ent_mouse_x.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
-        ctk.CTkLabel(coord_row, text="Y:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_mouse_y = ctk.CTkEntry(coord_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        ctk.CTkLabel(coord_row, text="Y:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_mouse_y = ctk.CTkEntry(coord_row, width=68, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_mouse_y.insert(0, str(line_cfg.get("target_y", 450)))
-        self.ent_mouse_y.pack(side="left", padx=(4, 10))
+        self.ent_mouse_y.pack(side="left", padx=(6, 12))
         self.ent_mouse_y.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
 
         self.btn_pick_pos = ctk.CTkButton(
             coord_row,
             text="Pick Pos (2s)",
-            height=26,
-            width=96,
-            fg_color="#161825",
-            hover_color="#1e2238",
-            text_color="#a78bfa",
+            height=32,
+            width=110,
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             border_width=1,
-            border_color="#252840",
+            border_color="#343B49",
             corner_radius=6,
             command=self._handle_pick_mouse_pos
         )
@@ -730,20 +751,18 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.btn_test_mouse = ctk.CTkButton(
             c3,
             text=" Test Natural Mouse Movement",
-            image=self._icon("play", "#a78bfa", 12),
+            image=self._icon("play", "#FFFFFF", 14),
             compound="left",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            fg_color="#161825",
-            hover_color="#1e2238",
-            text_color="#a78bfa",
-            border_width=1,
-            border_color="#7c3aed",
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            text_color="#FFFFFF",
             corner_radius=8,
-            height=30,
+            height=36,
             cursor="hand2",
             command=self._handle_test_mouse_move
         )
-        self.btn_test_mouse.pack(anchor="w", padx=12, pady=(2, 12))
+        self.btn_test_mouse.pack(anchor="w", padx=16, pady=(2, 16))
 
     # =========================================================================
     # TAB 4: GENERAL & TARGET
@@ -754,126 +773,136 @@ class InlineSettingsPanel(ctk.CTkFrame):
         editor_cfg = self.config_data.get("editor", {})
 
         c1 = self._make_card(tab)
-        c1.pack(fill="x", padx=6, pady=(4, 6))
-        self._make_card_title(c1, "Target Window & Startup Delay", "shield", "#a78bfa")
+        c1.pack(fill="x", padx=6, pady=(6, 8))
+        self._make_card_title(c1, "Target Window & Startup Delay", "shield", "#4F8CFF")
 
         tgt_row = ctk.CTkFrame(c1, fg_color="transparent")
-        tgt_row.pack(fill="x", padx=12, pady=(2, 6))
-        ctk.CTkLabel(tgt_row, text="Target App:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        tgt_row.pack(fill="x", padx=16, pady=(4, 10))
+        ctk.CTkLabel(tgt_row, text="Target App:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.opt_target = ctk.CTkOptionMenu(
             tgt_row,
             values=["VS Code", "Notepad", "Active Win"],
-            width=145,
-            height=26,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#e2e8f0",
+            width=160,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
             command=lambda _v: self._on_any_setting_changed()
         )
         self.opt_target.set(self.config_data.get("safety", {}).get("target_app", "VS Code"))
-        self.opt_target.pack(side="left", padx=8)
+        self.opt_target.pack(side="left", padx=10)
 
         cd_row = ctk.CTkFrame(c1, fg_color="transparent")
-        cd_row.pack(fill="x", padx=12, pady=(2, 6))
-        ctk.CTkLabel(cd_row, text="Startup Delay:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.ent_countdown = ctk.CTkEntry(cd_row, width=54, fg_color="#0b0c16", border_color="#2e3152", justify="center")
+        cd_row.pack(fill="x", padx=16, pady=(4, 10))
+        ctk.CTkLabel(cd_row, text="Startup Delay:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_countdown = ctk.CTkEntry(cd_row, width=64, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
         self.ent_countdown.insert(0, str(int(safety_cfg.get("countdown_seconds", 3))))
-        self.ent_countdown.pack(side="left", padx=(6, 4))
+        self.ent_countdown.pack(side="left", padx=(8, 6))
         self.ent_countdown.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(cd_row, text="sec (0 = instant)", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
+        ctk.CTkLabel(cd_row, text="sec (0 = instant)", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left")
 
         cd_pills = ctk.CTkFrame(c1, fg_color="transparent")
-        cd_pills.pack(fill="x", padx=12, pady=(0, 8))
+        cd_pills.pack(fill="x", padx=16, pady=(0, 12))
         for p_sec, p_lbl in [(0, "0s"), (1, "1s"), (2, "2s"), (3, "3s"), (5, "5s"), (10, "10s")]:
             ctk.CTkButton(
                 cd_pills,
                 text=p_lbl,
-                width=40,
-                height=22,
+                width=46,
+                height=28,
                 corner_radius=6,
-                font=ctk.CTkFont(size=10),
-                fg_color="#161825",
-                hover_color="#1e2238",
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#E8ECF4",
                 border_width=1,
-                border_color="#252840",
+                border_color="#343B49",
                 command=lambda v=p_sec: self._set_countdown_value(v)
-            ).pack(side="left", padx=2)
+            ).pack(side="left", padx=(0, 6))
 
         self.chk_failsafe = ctk.CTkCheckBox(
             c1,
             text="PyAutoGUI Fail-Safe (Move mouse to screen corner to abort)",
-            font=ctk.CTkFont(size=11),
-            text_color="#f1f5f9",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_failsafe.select() if safety_cfg.get("failsafe", True) else self.chk_failsafe.deselect()
-        self.chk_failsafe.pack(anchor="w", padx=12, pady=(2, 12))
+        self.chk_failsafe.pack(anchor="w", padx=16, pady=(2, 16))
 
         c2 = self._make_card(tab)
-        c2.pack(fill="x", padx=6, pady=6)
-        self._make_card_title(c2, "Editor & Feedback", "settings", "#a78bfa")
+        c2.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c2, "Editor & Feedback", "settings", "#36CFC9")
 
         ed_row = ctk.CTkFrame(c2, fg_color="transparent")
-        ed_row.pack(fill="x", padx=12, pady=(2, 6))
-        ctk.CTkLabel(ed_row, text="Tab Indent Width:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
+        ed_row.pack(fill="x", padx=16, pady=(4, 10))
+        ctk.CTkLabel(ed_row, text="Tab Indent Width:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.opt_indent = ctk.CTkOptionMenu(
             ed_row,
             values=["4 spaces", "2 spaces", "8 spaces"],
-            width=108,
-            height=26,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#e2e8f0",
+            width=126,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
             command=lambda _v: self._on_any_setting_changed()
         )
         self.opt_indent.set(f"{int(editor_cfg.get('indent_width', 4))} spaces")
-        self.opt_indent.pack(side="left", padx=8)
+        self.opt_indent.pack(side="left", padx=10)
 
         self.chk_chime = ctk.CTkCheckBox(
             c2,
             text="Play audio chime on completion & rest pause",
-            font=ctk.CTkFont(size=11),
-            text_color="#f1f5f9",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_chime.select() if safety_cfg.get("beep_on_countdown", True) else self.chk_chime.deselect()
-        self.chk_chime.pack(anchor="w", padx=12, pady=(4, 6))
+        self.chk_chime.pack(anchor="w", padx=16, pady=(4, 8))
 
         self.chk_autoscroll = ctk.CTkCheckBox(
             c2,
             text="Auto-scroll editor to active typing line",
-            font=ctk.CTkFont(size=11),
-            text_color="#cbd5e1",
-            fg_color="#7c3aed",
-            hover_color="#8b5cf6",
-            border_color="#334155",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            text_color="#E8ECF4",
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            border_color="#535D70",
+            checkbox_width=20,
+            checkbox_height=20,
             command=self._on_any_setting_changed
         )
         self.chk_autoscroll.select()
-        self.chk_autoscroll.pack(anchor="w", padx=12, pady=(2, 10))
+        self.chk_autoscroll.pack(anchor="w", padx=16, pady=(2, 12))
 
         ctk.CTkButton(
             c2,
             text=" Reset to Factory Defaults",
-            image=self._icon("reset", "#94a3b8", 13),
+            image=self._icon("reset", "#A4ADBD", 15),
             compound="left",
-            height=28,
+            height=34,
             corner_radius=8,
-            fg_color="#161825",
-            hover_color="#1e2238",
-            text_color="#94a3b8",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             border_width=1,
-            border_color="#252840",
+            border_color="#343B49",
             command=self._handle_reset_defaults
-        ).pack(anchor="w", padx=12, pady=(2, 12))
+        ).pack(anchor="w", padx=16, pady=(2, 16))
 
     # =========================================================================
     # BOTTOM ACTION DOCK (Start Automation, Pause, Resume, Stop)
@@ -882,12 +911,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
     def _build_action_dock(self):
         dock = ctk.CTkFrame(
             self,
-            fg_color="#0c0d16",
-            corner_radius=10,
+            fg_color="#171A21",
+            corner_radius=8,
             border_width=1,
-            border_color="#1f2238"
+            border_color="#343B49"
         )
-        dock.grid(row=2, column=0, sticky="ew", padx=10, pady=(4, 10))
+        dock.grid(row=2, column=0, sticky="ew", padx=12, pady=(6, 12))
         dock.grid_columnconfigure(0, weight=2)
         dock.grid_columnconfigure(1, weight=1)
         dock.grid_columnconfigure(2, weight=1)
@@ -895,79 +924,79 @@ class InlineSettingsPanel(ctk.CTkFrame):
 
         self.btn_start = ctk.CTkButton(
             dock,
-            text=" Start Automation",
-            image=self._icon("play", "#ffffff", 14),
+            text=" Start",
+            image=self._icon("play", "#FFFFFF", 15),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            height=38,
-            corner_radius=9,
-            fg_color="#7c3aed",
-            hover_color="#6d28d9",
-            text_color="#ffffff",
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            height=42,
+            corner_radius=8,
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            text_color="#FFFFFF",
             cursor="hand2",
             command=self._on_start
         )
-        self.btn_start.grid(row=0, column=0, sticky="ew", padx=(6, 4), pady=6)
+        self.btn_start.grid(row=0, column=0, sticky="ew", padx=(8, 4), pady=8)
 
         self.btn_pause = ctk.CTkButton(
             dock,
             text=" Pause",
-            image=self._icon("pause", "#e2e8f0", 12),
+            image=self._icon("pause", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            height=38,
-            width=72,
-            corner_radius=9,
-            fg_color="#181b2c",
-            hover_color="#232740",
-            text_color="#cbd5e1",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            height=42,
+            width=82,
+            corner_radius=8,
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             border_width=1,
-            border_color="#2a2e4a",
+            border_color="#343B49",
             state="disabled",
             cursor="hand2",
             command=self._on_pause
         )
-        self.btn_pause.grid(row=0, column=1, sticky="ew", padx=3, pady=6)
+        self.btn_pause.grid(row=0, column=1, sticky="ew", padx=4, pady=8)
 
         self.btn_resume = ctk.CTkButton(
             dock,
             text=" Resume",
-            image=self._icon("resume", "#60a5fa", 12),
+            image=self._icon("resume", "#4F8CFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            height=38,
-            width=76,
-            corner_radius=9,
-            fg_color="#121a2d",
-            hover_color="#1a2642",
-            text_color="#93c5fd",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            height=42,
+            width=88,
+            corner_radius=8,
+            fg_color="#1D2A42",
+            hover_color="#273A5C",
+            text_color="#E8ECF4",
             border_width=1,
-            border_color="#1e3a5f",
+            border_color="#4F8CFF",
             state="disabled",
             cursor="hand2",
             command=self._on_resume
         )
-        self.btn_resume.grid(row=0, column=2, sticky="ew", padx=3, pady=6)
+        self.btn_resume.grid(row=0, column=2, sticky="ew", padx=4, pady=8)
 
         self.btn_stop = ctk.CTkButton(
             dock,
             text=" Stop",
-            image=self._icon("stop", "#f87171", 12),
+            image=self._icon("stop", "#EF5350", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
-            height=38,
-            width=68,
-            corner_radius=9,
-            fg_color="#1c141d",
-            hover_color="#2e1824",
-            text_color="#fca5a5",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            height=42,
+            width=76,
+            corner_radius=8,
+            fg_color="#2D1D21",
+            hover_color="#3B2429",
+            text_color="#EF5350",
             border_width=1,
-            border_color="#4c1d2b",
+            border_color="#6E3438",
             state="disabled",
             cursor="hand2",
             command=self._on_stop
         )
-        self.btn_stop.grid(row=0, column=3, sticky="ew", padx=(3, 6), pady=6)
+        self.btn_stop.grid(row=0, column=3, sticky="ew", padx=(4, 8), pady=8)
 
     # =========================================================================
     # INTERACTION & LIVE SYNC HELPERS
@@ -976,9 +1005,9 @@ class InlineSettingsPanel(ctk.CTkFrame):
     def _highlight_speed_preset(self, speed_val: float):
         for p, btn in self._speed_preset_btns.items():
             if abs(p - speed_val) < 0.05:
-                btn.configure(fg_color="#6d28d9", border_color="#a78bfa", text_color="#ffffff")
+                btn.configure(fg_color="#4F8CFF", border_color="#4F8CFF", text_color="#FFFFFF")
             else:
-                btn.configure(fg_color="#1b1d33", border_color="#2a2e4d", text_color="#cbd5e1")
+                btn.configure(fg_color="#272D39", border_color="#343B49", text_color="#E8ECF4")
 
     def _on_slider_speed_change(self, val):
         s = float(val)
@@ -1194,7 +1223,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self._loading_ui = False
 
     def _handle_test_mouse_move(self):
-        self._safe_update_test_mouse_btn(text=" Moving naturally...", state="disabled", fg_color="#7c3aed")
+        self._safe_update_test_mouse_btn(text=" Moving naturally...", state="disabled", fg_color="#3B7BE8")
 
         def worker():
             try:
@@ -1205,10 +1234,10 @@ class InlineSettingsPanel(ctk.CTkFrame):
             if getattr(self, "_is_destroyed", False):
                 return
             self._safe_after(0, lambda: self._safe_update_test_mouse_btn(
-                text="✔ Natural Move Complete!", state="normal", fg_color="#059669"
+                text="✔ Natural Move Complete!", state="normal", fg_color="#22C55E"
             ))
             self._safe_after(2000, lambda: self._safe_update_test_mouse_btn(
-                text=" Test Natural Mouse Movement", fg_color="#161825"
+                text=" Test Natural Mouse Movement", fg_color="#4F8CFF"
             ))
 
         threading.Thread(target=worker, daemon=True).start()

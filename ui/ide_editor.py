@@ -123,9 +123,9 @@ SAMPLE_TEMPLATES = {
 
 
 class LineNumbersGutter(tk.Canvas):
-    """Gutter canvas showing line numbers synchronized with the Text widget and active pointer."""
+    """Gutter canvas showing clear line numbers synchronized with the Text widget and active pointer."""
     def __init__(self, master, text_widget, **kwargs):
-        super().__init__(master, width=46, bg="#0a0b10", bd=0, highlightthickness=0, **kwargs)
+        super().__init__(master, width=56, bg="#14171D", bd=0, highlightthickness=0, **kwargs)
         self.text_widget = text_widget
         self.line_count = 1
         self.active_typing_line = None
@@ -138,41 +138,40 @@ class LineNumbersGutter(tk.Canvas):
         except Exception:
             total_lines = 1
         digits = max(3, len(str(total_lines)))
-        needed_width = max(46, digits * 9 + 18)
+        needed_width = max(56, digits * 11 + 22)
         if int(self.cget("width")) != needed_width:
             self.configure(width=needed_width)
 
         i = self.text_widget.index("@0,0")
-        right_margin = needed_width - 8
+        right_margin = needed_width - 10
         while True:
             dline = self.text_widget.dlineinfo(i)
             if dline is None:
                 break
             y = dline[1]
             linenum = str(i).split(".")[0]
-            # If this is the active line being typed by automation, show glowing pointer!
             if self.active_typing_line is not None and str(self.active_typing_line) == linenum:
                 self.create_text(
-                    6, y + 2,
+                    7, y + 3,
                     anchor="nw",
                     text="▶",
-                    fill="#a78bfa",
-                    font=("Consolas", 10, "bold")
+                    fill="#36CFC9",
+                    font=("Consolas", 12, "bold")
                 )
                 self.create_text(
-                    right_margin, y + 2,
+                    right_margin, y + 3,
                     anchor="ne",
                     text=linenum,
-                    fill="#a78bfa",
-                    font=("Consolas", 11, "bold")
+                    fill="#36CFC9",
+                    font=("Consolas", 13, "bold")
                 )
             else:
                 self.create_text(
-                    right_margin, y + 2,
+                    right_margin, y + 3,
                     anchor="ne",
                     text=linenum,
-                    fill="#3a3d52",
-                    font=("Consolas", 11)
+                    fill="#727C8E",
+                    font=("Consolas", 13)
                 )
             i = self.text_widget.index(f"{i}+1line")
 
@@ -190,7 +189,7 @@ class IDECodeEditor(ctk.CTkFrame):
         on_toggle_expand: Optional[Callable[[], None]] = None,
         **kwargs
     ):
-        super().__init__(master, fg_color="#0d0e17", corner_radius=12, border_width=1, border_color="#232642", **kwargs)
+        super().__init__(master, fg_color="#171A21", corner_radius=8, border_width=1, border_color="#343B49", **kwargs)
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
@@ -232,46 +231,48 @@ class IDECodeEditor(ctk.CTkFrame):
         return get_lang_badge_icon(language, size, master=self._tk_root)
 
     def _create_editor_header(self):
-        """Top tab strip of the editor matching the violet studio header."""
+        """Top tab strip of the editor with clean developer styling."""
         hdr = ctk.CTkFrame(
             self,
-            fg_color="#111322",
-            height=40,
+            fg_color="#1C2029",
+            height=46,
             corner_radius=8,
             border_width=1,
-            border_color="#1e2238"
+            border_color="#343B49"
         )
-        hdr.grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 2))
+        hdr.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
         hdr.grid_columnconfigure(1, weight=1)
 
         # Left side: Active file tab pill + '+' new tab button
         l_box = ctk.CTkFrame(hdr, fg_color="transparent")
-        l_box.grid(row=0, column=0, sticky="w", padx=6, pady=4)
+        l_box.grid(row=0, column=0, sticky="w", padx=8, pady=6)
 
         self.lbl_tab = ctk.CTkLabel(
             l_box,
             text=f" {self.current_filename}",
-            image=self._icon("code_file", "#a78bfa", 13),
+            image=self._icon("code_file", "#36CFC9", 15),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            text_color="#f1f5f9",
-            fg_color="#1a1d35",
-            corner_radius=7,
-            padx=10,
-            pady=4
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            text_color="#E8ECF4",
+            fg_color="#272D39",
+            corner_radius=6,
+            padx=12,
+            pady=5
         )
-        self.lbl_tab.pack(side="left", padx=(0, 4))
+        self.lbl_tab.pack(side="left", padx=(0, 6))
 
         self.btn_new_tab = ctk.CTkButton(
             l_box,
             text="+",
-            width=26,
-            height=26,
+            width=30,
+            height=30,
             corner_radius=6,
-            fg_color="#161825",
-            hover_color="#232642",
-            text_color="#94a3b8",
-            font=ctk.CTkFont(size=14, weight="bold"),
+            fg_color="#222733",
+            hover_color="#2E3545",
+            border_width=1,
+            border_color="#343B49",
+            text_color="#A4ADBD",
+            font=ctk.CTkFont(family="Segoe UI", size=15),
             cursor="hand2",
             command=self._handle_new_tab_click
         )
@@ -279,76 +280,80 @@ class IDECodeEditor(ctk.CTkFrame):
 
         # Right side: Language picker, Template loader, Copy & Expand icons
         r_box = ctk.CTkFrame(hdr, fg_color="transparent")
-        r_box.grid(row=0, column=2, sticky="e", padx=6, pady=4)
+        r_box.grid(row=0, column=2, sticky="e", padx=8, pady=6)
 
         self.opt_lang = ctk.CTkOptionMenu(
             r_box,
             values=["Python", "JavaScript", "HTML", "CSS", "SQL", "Plain Text"],
-            width=92,
-            height=24,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#cbd5e1",
-            font=ctk.CTkFont(size=11),
+            width=102,
+            height=28,
+            fg_color="#222733",
+            button_color="#2E3545",
+            button_hover_color="#3A4356",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             command=self._on_language_change
         )
         self.opt_lang.set("Python")
-        self.opt_lang.pack(side="left", padx=2)
+        self.opt_lang.pack(side="left", padx=3)
 
         self.opt_template = ctk.CTkOptionMenu(
             r_box,
             values=list(SAMPLE_TEMPLATES.keys()),
-            width=96,
-            height=24,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#cbd5e1",
-            font=ctk.CTkFont(size=11),
+            width=106,
+            height=28,
+            fg_color="#222733",
+            button_color="#2E3545",
+            button_hover_color="#3A4356",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             command=self._on_template_select
         )
         self.opt_template.set("Python")
-        self.opt_template.pack(side="left", padx=2)
+        self.opt_template.pack(side="left", padx=3)
 
         self.opt_indent_width = ctk.CTkOptionMenu(
             r_box,
             values=["2", "4", "8"],
-            width=48,
-            height=24,
-            fg_color="#161825",
-            button_color="#232642",
-            button_hover_color="#31355b",
-            text_color="#cbd5e1",
-            font=ctk.CTkFont(size=11),
+            width=52,
+            height=28,
+            fg_color="#222733",
+            button_color="#2E3545",
+            button_hover_color="#3A4356",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             command=self._on_indent_width_change
         )
         self.opt_indent_width.set(str(self.indent_width))
-        self.opt_indent_width.pack(side="left", padx=2)
+        self.opt_indent_width.pack(side="left", padx=3)
 
         self.btn_copy_code = ctk.CTkButton(
             r_box,
             text="",
-            image=self._icon("copy", "#94a3b8", 13),
-            width=28,
-            height=24,
+            image=self._icon("copy", "#A4ADBD", 15),
+            width=32,
+            height=28,
             corner_radius=6,
-            fg_color="#161825",
-            hover_color="#232642",
+            fg_color="#222733",
+            hover_color="#2E3545",
+            border_width=1,
+            border_color="#343B49",
             cursor="hand2",
             command=self._copy_editor_code
         )
-        self.btn_copy_code.pack(side="left", padx=(6, 2))
+        self.btn_copy_code.pack(side="left", padx=(6, 3))
 
         self.btn_expand_editor = ctk.CTkButton(
             r_box,
             text="",
-            image=self._icon("expand", "#94a3b8", 13),
-            width=28,
-            height=24,
+            image=self._icon("expand", "#A4ADBD", 15),
+            width=32,
+            height=28,
             corner_radius=6,
-            fg_color="#161825",
-            hover_color="#232642",
+            fg_color="#222733",
+            hover_color="#2E3545",
+            border_width=1,
+            border_color="#343B49",
             cursor="hand2",
             command=self._handle_toggle_expand_click
         )
@@ -369,8 +374,8 @@ class IDECodeEditor(ctk.CTkFrame):
             code = self.get_code()
             self.clipboard_clear()
             self.clipboard_append(code)
-            self.btn_copy_code.configure(fg_color="#065f46")
-            self.after(900, lambda: self.btn_copy_code.configure(fg_color="#161825") if self.winfo_exists() else None)
+            self.btn_copy_code.configure(fg_color="#1B3B2B", border_color="#22C55E")
+            self.after(900, lambda: self.btn_copy_code.configure(fg_color="#222733", border_color="#343B49") if self.winfo_exists() else None)
         except Exception:
             pass
 
@@ -602,40 +607,46 @@ class IDECodeEditor(ctk.CTkFrame):
             pass
 
     def _create_code_area(self):
-        """Create code area with line numbers gutter and monospace editor."""
-        code_container = tk.Frame(self, bg="#0d0e14", bd=0)
-        code_container.grid(row=1, column=0, sticky="nsew", padx=8, pady=2)
-        code_container.grid_columnconfigure(1, weight=1)
+        """Create code area with line numbers gutter, subtle 1px divider, and spacious monospace editor."""
+        code_container = tk.Frame(self, bg="#171A21", bd=0)
+        code_container.grid(row=1, column=0, sticky="nsew", padx=8, pady=4)
+        code_container.grid_columnconfigure(2, weight=1)
         code_container.grid_rowconfigure(0, weight=1)
 
-        # Gutter
+        # Spacious 15px monospace editor with comfortable line height
         self.text_widget = tk.Text(
             code_container,
             wrap="none",
             undo=True,
-            font=("Consolas", 12),
-            bg="#0d0e14",
-            fg="#e5e7eb",
-            insertbackground="#a78bfa",
-            selectbackground="#2d2a52",
-            selectforeground="#ffffff",
+            font=("Consolas", 15),
+            bg="#171A21",
+            fg="#E8ECF4",
+            insertbackground="#4F8CFF",
+            selectbackground="#2B426B",
+            selectforeground="#FFFFFF",
+            spacing1=3,
+            spacing3=3,
             bd=0,
-            padx=8,
-            pady=6
+            padx=14,
+            pady=10
         )
 
         self.gutter = LineNumbersGutter(code_container, self.text_widget)
         self.gutter.grid(row=0, column=0, sticky="ns")
 
+        # Subtle 1px separation between gutter and code
+        gutter_sep = tk.Frame(code_container, width=1, bg="#2A303C")
+        gutter_sep.grid(row=0, column=1, sticky="ns", pady=2)
+
         # Scrollbars
         self.v_scroll = ttk.Scrollbar(code_container, orient="vertical", command=self._on_v_scroll)
-        self.v_scroll.grid(row=0, column=2, sticky="ns")
+        self.v_scroll.grid(row=0, column=3, sticky="ns")
         self.h_scroll = ttk.Scrollbar(code_container, orient="horizontal", command=self.text_widget.xview)
-        self.h_scroll.grid(row=1, column=1, sticky="ew")
+        self.h_scroll.grid(row=1, column=2, sticky="ew")
 
         # Hook yscrollcommand so line numbers gutter redraws on EVERY vertical scroll
         self.text_widget.configure(yscrollcommand=self._on_text_yscroll, xscrollcommand=self.h_scroll.set)
-        self.text_widget.grid(row=0, column=1, sticky="nsew")
+        self.text_widget.grid(row=0, column=2, sticky="nsew")
 
         # Forward mouse wheel on gutter directly to text_widget
         def _on_gutter_wheel(event):
@@ -681,93 +692,93 @@ class IDECodeEditor(ctk.CTkFrame):
             self.gutter.redraw()
 
     def _setup_syntax_tags(self):
-        """Define colors for syntax tokens and live typing pointer."""
-        self.text_widget.tag_configure("token_keyword", foreground="#c084fc", font=("Consolas", 12, "bold"))
-        self.text_widget.tag_configure("token_name_func", foreground="#60a5fa", font=("Consolas", 12, "bold"))
-        self.text_widget.tag_configure("token_name_class", foreground="#38bdf8", font=("Consolas", 12, "bold"))
-        self.text_widget.tag_configure("token_string", foreground="#34d399")
-        self.text_widget.tag_configure("token_comment", foreground="#4b5563", font=("Consolas", 12, "italic"))
-        self.text_widget.tag_configure("token_number", foreground="#fbbf24")
-        self.text_widget.tag_configure("token_operator", foreground="#f472b6")
-        self.text_widget.tag_configure("token_builtin", foreground="#2dd4bf")
+        """Define crisp high-contrast colors for syntax tokens and live typing pointer."""
+        self.text_widget.tag_configure("token_keyword", foreground="#6CA4FF", font=("Consolas", 15, "bold"))
+        self.text_widget.tag_configure("token_name_func", foreground="#36CFC9", font=("Consolas", 15))
+        self.text_widget.tag_configure("token_name_class", foreground="#7DD3FC", font=("Consolas", 15))
+        self.text_widget.tag_configure("token_string", foreground="#68D391", font=("Consolas", 15))
+        self.text_widget.tag_configure("token_comment", foreground="#737D8F", font=("Consolas", 15, "italic"))
+        self.text_widget.tag_configure("token_number", foreground="#F5B942", font=("Consolas", 15))
+        self.text_widget.tag_configure("token_operator", foreground="#CBD5E1", font=("Consolas", 15))
+        self.text_widget.tag_configure("token_builtin", foreground="#60A5FA", font=("Consolas", 15))
 
         # Live typing pointer tags
-        self.text_widget.tag_configure("typing_line", background="#141522")
-        self.text_widget.tag_configure("typing_cursor", background="#6d28d9", foreground="#ffffff")
+        self.text_widget.tag_configure("typing_line", background="#232B3B")
+        self.text_widget.tag_configure("typing_cursor", background="#4F8CFF", foreground="#FFFFFF")
         self.text_widget.tag_raise("typing_line")
         self.text_widget.tag_raise("typing_cursor")
 
     def _create_editor_footer(self):
         """Bottom status strip showing cursor position, encoding, language badge, and live pointer."""
-        ftr = ctk.CTkFrame(self, fg_color="#090a12", height=28, corner_radius=6)
-        ftr.grid(row=2, column=0, sticky="ew", padx=6, pady=(2, 6))
+        ftr = ctk.CTkFrame(self, fg_color="#1C2029", height=32, corner_radius=6)
+        ftr.grid(row=2, column=0, sticky="ew", padx=8, pady=(4, 8))
 
         self.lbl_pos = ctk.CTkLabel(
             ftr,
             text="Ln 1, Col 1",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#94a3b8"
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#E8ECF4"
         )
-        self.lbl_pos.pack(side="left", padx=(10, 6))
+        self.lbl_pos.pack(side="left", padx=(12, 8), pady=4)
 
         self.lbl_stats = ctk.CTkLabel(
             ftr,
             text="0 chars · 1 lines",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#64748b"
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
         )
-        self.lbl_stats.pack(side="left", padx=6)
+        self.lbl_stats.pack(side="left", padx=8, pady=4)
 
         self.lbl_encoding = ctk.CTkLabel(
             ftr,
-            text=f"Spaces: {self.indent_width}    UTF-8    LF    {self.current_language} ",
-            image=self._lang_icon(self.current_language, 13),
+            text=f"Spaces: {self.indent_width}   UTF-8   LF   {self.current_language} ",
+            image=self._lang_icon(self.current_language, 14),
             compound="right",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#94a3b8"
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
         )
-        self.lbl_encoding.pack(side="left", padx=10)
+        self.lbl_encoding.pack(side="left", padx=10, pady=4)
 
         self.lbl_current_line = ctk.CTkLabel(
             ftr,
             text="▶ Pointer: Idle",
-            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            text_color="#8b5cf6"
+            font=ctk.CTkFont(family="Consolas", size=12),
+            text_color="#A4ADBD"
         )
-        self.lbl_current_line.pack(side="right", padx=8)
+        self.lbl_current_line.pack(side="right", padx=10, pady=4)
 
         self.lbl_est_time = ctk.CTkLabel(
             ftr,
             text=" 00:00:00",
-            image=self._icon("clock", "#a78bfa", 12),
+            image=self._icon("clock", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            fg_color="#14162b",
-            text_color="#c4b5fd",
+            font=ctk.CTkFont(family="Consolas", size=12, weight="bold"),
+            fg_color="#222733",
+            text_color="#E8ECF4",
             corner_radius=6,
-            padx=8,
-            pady=2
+            padx=10,
+            pady=3
         )
-        self.lbl_est_time.pack(side="right", padx=4)
+        self.lbl_est_time.pack(side="right", padx=6, pady=4)
 
         self.btn_calc_time = ctk.CTkButton(
             ftr,
             text=" Est. Time",
-            image=self._icon("timer", "#8b5cf6", 12),
+            image=self._icon("timer", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            fg_color="#161825",
-            hover_color="#1e2238",
-            text_color="#a78bfa",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             border_width=1,
-            border_color="#252840",
-            width=82,
-            height=22,
+            border_color="#343B49",
+            width=96,
+            height=26,
             corner_radius=6,
             cursor="hand2",
             command=lambda: self.calculate_estimated_time(show_dialog=True)
         )
-        self.btn_calc_time.pack(side="right", padx=4)
+        self.btn_calc_time.pack(side="right", padx=4, pady=4)
 
     def _on_text_modified(self, event=None):
         """Handle content modifications with debounced highlighting and estimation for maximum responsiveness."""
@@ -1106,7 +1117,7 @@ class IDECodeEditor(ctk.CTkFrame):
             if hasattr(self, "lbl_current_line"):
                 self.lbl_current_line.configure(
                     text=f"▶ Typing: Ln {line_num}, Col {col_num} ('{disp_char}')",
-                    text_color="#38bdf8"
+                    text_color="#36CFC9"
                 )
         except Exception:
             pass
@@ -1121,7 +1132,7 @@ class IDECodeEditor(ctk.CTkFrame):
                 self.text_widget.tag_remove("typing_line", "1.0", "end")
                 self.text_widget.tag_remove("typing_cursor", "1.0", "end")
             if hasattr(self, "lbl_current_line"):
-                self.lbl_current_line.configure(text="▶ Pointer: Idle", text_color="#9ca3af")
+                self.lbl_current_line.configure(text="▶ Pointer: Idle", text_color="#A4ADBD")
         except Exception:
             pass
 

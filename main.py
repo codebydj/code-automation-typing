@@ -145,13 +145,13 @@ class DeskPilotApp(ctk.CTk):
         ctk.set_appearance_mode(app_cfg.get("theme", "Dark"))
         ctk.set_default_color_theme(app_cfg.get("color_theme", "blue"))
 
-        # Window properties & deep midnight theme
+        # Window properties & balanced professional charcoal slate theme
         self.title("DeskPilot – Code Typing Automation")
-        self.configure(fg_color="#090a12")
-        width = max(1180, app_cfg.get("window_width", 1240))
-        height = max(720, app_cfg.get("window_height", 760))
+        self.configure(fg_color="#111318")
+        width = max(1200, app_cfg.get("window_width", 1280))
+        height = max(740, app_cfg.get("window_height", 780))
         self.geometry(f"{width}x{height}")
-        self.minsize(640, 520)
+        self.minsize(680, 540)
         try:
             self._app_photo_icon = get_window_photo_icon(master=self)
             self.iconphoto(False, self._app_photo_icon)
@@ -238,18 +238,18 @@ class DeskPilotApp(ctk.CTk):
         return "diff" in mode_str
 
 
-    def _icon(self, name: str, color: str = "#c4c9e0", size: int = 14):
+    def _icon(self, name: str, color: str = "#A4ADBD", size: int = 15):
         return get_icon(name, color, size, master=self)
 
     def _create_top_toolbar(self):
-        """Build the crisp, responsive flex-wrapping top header matching the studio theme."""
+        """Build the readable, responsive flex-wrapping top toolbar."""
         self.toolbar = ctk.CTkFrame(
             self,
             corner_radius=0,
-            fg_color="#0b0c16",
+            fg_color="#1C2029",
             border_width=1,
-            border_color="#1d2036",
-            height=48
+            border_color="#343B49",
+            height=52
         )
         self.toolbar.grid(row=0, column=0, sticky="ew")
         self.toolbar.grid_propagate(False)
@@ -265,67 +265,69 @@ class DeskPilotApp(ctk.CTk):
         self.selectors_deck = self.util_deck
         self.right_deck = self.util_deck
 
-        # --- 1. Brand Deck (Logo + Title + Subtitle) ---
+        # --- 1. Brand Deck (Logo + Title 18px + Subtitle) ---
         ctk.CTkLabel(
             self.brand_deck,
             text="",
-            image=get_app_logo_image(24, master=self)
-        ).pack(side="left", padx=(0, 6), pady=2)
+            image=get_app_logo_image(26, master=self)
+        ).pack(side="left", padx=(0, 8), pady=2)
 
         ctk.CTkLabel(
             self.brand_deck,
             text="DeskPilot",
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-            text_color="#f8fafc"
-        ).pack(side="left", padx=(0, 4))
+            font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
+            text_color="#E8ECF4"
+        ).pack(side="left", padx=(0, 6))
 
         ctk.CTkLabel(
             self.brand_deck,
             text="|",
-            font=ctk.CTkFont(size=12),
-            text_color="#2d314d"
-        ).pack(side="left", padx=(0, 4))
+            font=ctk.CTkFont(size=14),
+            text_color="#343B49"
+        ).pack(side="left", padx=(0, 6))
 
         ctk.CTkLabel(
             self.brand_deck,
-            text="Code Automation",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#64748b"
+            text="Automation",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
         ).pack(side="left", padx=(0, 2))
 
         # --- 2. File Deck (New, Open, Save) ---
         self.btn_new = ctk.CTkButton(
             self.file_deck,
             text=" New",
-            image=self._icon("new_file", "#ffffff", 12),
+            image=self._icon("new_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            fg_color="#7c3aed",
-            hover_color="#6d28d9",
-            text_color="#ffffff",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
+            border_width=1,
+            border_color="#343B49",
             cursor="hand2",
-            width=60,
-            height=28,
-            corner_radius=7,
+            width=72,
+            height=34,
+            corner_radius=8,
             command=self._handle_new_file
         )
-        self.btn_new.pack(side="left", padx=(0, 3))
+        self.btn_new.pack(side="left", padx=(0, 4))
 
         self.btn_open = ctk.CTkButton(
             self.file_deck,
             text=" Open",
-            image=self._icon("open_file", "#cbd5e1", 12),
+            image=self._icon("open_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color="#151728",
-            hover_color="#1f233c",
-            text_color="#e2e8f0",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             cursor="hand2",
-            width=60,
-            height=28,
-            corner_radius=7,
+            width=74,
+            height=34,
+            corner_radius=8,
             border_width=1,
-            border_color="#272b45",
+            border_color="#343B49",
             command=self._handle_open_file
         )
         self.btn_open.pack(side="left", padx=2)
@@ -333,18 +335,18 @@ class DeskPilotApp(ctk.CTk):
         self.btn_save = ctk.CTkButton(
             self.file_deck,
             text=" Save",
-            image=self._icon("save_file", "#cbd5e1", 12),
+            image=self._icon("save_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color="#151728",
-            hover_color="#1f233c",
-            text_color="#e2e8f0",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             cursor="hand2",
-            width=58,
-            height=28,
-            corner_radius=7,
+            width=72,
+            height=34,
+            corner_radius=8,
             border_width=1,
-            border_color="#272b45",
+            border_color="#343B49",
             command=self._handle_save_file
         )
         self.btn_save.pack(side="left", padx=(2, 0))
@@ -353,35 +355,35 @@ class DeskPilotApp(ctk.CTk):
         self.btn_checkpoint = ctk.CTkButton(
             self.checkpoint_deck,
             text=" Checkpoint: 00:00",
-            image=self._icon("checkpoint_ok", "#34d399", 13),
+            image=self._icon("checkpoint_ok", "#22C55E", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            fg_color="#0d1f1b",
-            hover_color="#132e27",
-            text_color="#34d399",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#1B2B24",
+            hover_color="#23382F",
+            text_color="#22C55E",
             cursor="hand2",
-            width=126,
-            height=28,
-            corner_radius=7,
+            width=148,
+            height=34,
+            corner_radius=8,
             border_width=1,
-            border_color="#164236",
+            border_color="#2E5442",
             command=self._handle_checkpoint
         )
-        self.btn_checkpoint.pack(side="left", padx=(0, 2))
+        self.btn_checkpoint.pack(side="left", padx=(0, 3))
 
         self.btn_clear_checkpoint = ctk.CTkButton(
             self.checkpoint_deck,
             text="✖",
-            font=ctk.CTkFont(size=10, weight="bold"),
-            fg_color="#2a0f18",
-            hover_color="#3f1422",
-            text_color="#f87171",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            fg_color="#2D1D21",
+            hover_color="#3B2429",
+            text_color="#EF5350",
             cursor="hand2",
-            width=22,
-            height=28,
+            width=28,
+            height=34,
             corner_radius=6,
             border_width=1,
-            border_color="#7f1d1d",
+            border_color="#6E3438",
             command=self._clear_checkpoint
         )
 
@@ -389,18 +391,18 @@ class DeskPilotApp(ctk.CTk):
         self.btn_est_time = ctk.CTkButton(
             self.est_deck,
             text=" Est: 00:00:00",
-            image=self._icon("clock", "#c4b5fd", 13),
+            image=self._icon("clock", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            fg_color="#141628",
-            hover_color="#1d2038",
-            text_color="#e2e8f0",
+            font=ctk.CTkFont(family="Consolas", size=13, weight="bold"),
+            fg_color="#222733",
+            hover_color="#2B3240",
+            text_color="#E8ECF4",
             cursor="hand2",
-            width=124,
-            height=28,
-            corner_radius=7,
+            width=142,
+            height=34,
+            corner_radius=8,
             border_width=1,
-            border_color="#272b45",
+            border_color="#343B49",
             command=self._handle_calc_time
         )
         self.btn_est_time.pack(side="left")
@@ -408,73 +410,73 @@ class DeskPilotApp(ctk.CTk):
         # --- 5. Hotkeys Pill Deck ---
         ctk.CTkLabel(
             self.hotkeys_deck,
-            text="Hotkeys:",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#64748b"
-        ).pack(side="left", padx=(0, 3))
+            text="Keys:",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        ).pack(side="left", padx=(0, 4))
 
         for hk_label, hk_key in [("Start", "F5"), ("Pause", "F6"), ("Stop", "F8")]:
             pill = ctk.CTkFrame(
                 self.hotkeys_deck,
-                fg_color="#151728",
+                fg_color="#222733",
                 corner_radius=6,
                 border_width=1,
-                border_color="#252842",
-                height=24
+                border_color="#343B49",
+                height=30
             )
-            pill.pack(side="left", padx=1)
+            pill.pack(side="left", padx=2)
             ctk.CTkLabel(
                 pill,
                 text=hk_label,
-                font=ctk.CTkFont(size=9),
-                text_color="#94a3b8"
-            ).pack(side="left", padx=(5, 2), pady=1)
+                font=ctk.CTkFont(family="Segoe UI", size=11),
+                text_color="#A4ADBD"
+            ).pack(side="left", padx=(6, 3), pady=2)
             ctk.CTkLabel(
                 pill,
                 text=hk_key,
-                font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
-                fg_color="#232642",
-                text_color="#e2e8f0",
+                font=ctk.CTkFont(family="Consolas", size=11, weight="bold"),
+                fg_color="#272D39",
+                text_color="#E8ECF4",
                 corner_radius=4,
-                padx=3,
+                padx=4,
                 pady=1
-            ).pack(side="left", padx=(0, 4), pady=1)
+            ).pack(side="left", padx=(0, 5), pady=2)
 
         # --- 6. Utilities & Settings Panel Toggle Deck ---
         self.btn_rest_pause = ctk.CTkButton(
             self.util_deck,
             text=" Rest: ON" if self._random_pause_enabled else " Rest: OFF",
-            image=self._icon("coffee", "#6ee7b7" if self._random_pause_enabled else "#6b7280", 12),
+            image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            width=76,
-            height=28,
-            fg_color="#0d1a14" if self._random_pause_enabled else "#161825",
-            hover_color="#13251c" if self._random_pause_enabled else "#1e2238",
-            text_color="#6ee7b7" if self._random_pause_enabled else "#94a3b8",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            width=92,
+            height=34,
+            fg_color="#1B2B24" if self._random_pause_enabled else "#272D39",
+            hover_color="#23382F" if self._random_pause_enabled else "#323947",
+            text_color="#22C55E" if self._random_pause_enabled else "#A4ADBD",
             cursor="hand2",
-            corner_radius=7,
+            corner_radius=8,
             border_width=1,
-            border_color="#1a3a2d" if self._random_pause_enabled else "#252840",
+            border_color="#2E5442" if self._random_pause_enabled else "#343B49",
             command=self._handle_toggle_rest_pause
         )
-        self.btn_rest_pause.pack(side="left", padx=(0, 3))
+        self.btn_rest_pause.pack(side="left", padx=(0, 4))
 
         self.btn_settings = ctk.CTkButton(
             self.util_deck,
             text=" Settings",
-            image=self._icon("settings", "#c4b5fd", 12),
+            image=self._icon("settings", "#4F8CFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            width=80,
-            height=28,
-            fg_color="#181a30",
-            hover_color="#232645",
-            text_color="#e2e8f0",
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            width=100,
+            height=34,
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
             cursor="hand2",
-            corner_radius=7,
+            corner_radius=8,
             border_width=1,
-            border_color="#6d28d9",
+            border_color="#4F8CFF",
             command=self._handle_toggle_settings_panel
         )
         self.btn_settings.pack(side="left")
@@ -541,20 +543,20 @@ class DeskPilotApp(ctk.CTk):
             self.util_deck,
         ]
 
-        pad_x = int(10 * scale)
-        pad_y = int(7 * scale)
-        gap_x = int(6 * scale)
-        gap_y = int(5 * scale)
+        pad_x = int(12 * scale)
+        pad_y = int(8 * scale)
+        gap_x = int(8 * scale)
+        gap_y = int(8 * scale)
         cur_x = pad_x
         cur_y = pad_y
-        row_h = int(28 * scale)
+        row_h = int(34 * scale)
 
         for d in decks:
             req_w = max(d.winfo_reqwidth(), d.winfo_width())
             req_h = max(d.winfo_reqheight(), d.winfo_height())
             if req_w > 12:
-                self._deck_cached_sizes[d] = (req_w, max(int(28 * scale), req_h))
-            dw, dh = self._deck_cached_sizes.get(d, (max(80, req_w), int(30 * scale)))
+                self._deck_cached_sizes[d] = (req_w, max(int(34 * scale), req_h))
+            dw, dh = self._deck_cached_sizes.get(d, (max(80, req_w), int(34 * scale)))
 
             if cur_x + dw > (w - pad_x) and cur_x > pad_x:
                 cur_x = pad_x
@@ -577,18 +579,18 @@ class DeskPilotApp(ctk.CTk):
         self.workspace_panes = tk.PanedWindow(
             self,
             orient="horizontal",
-            bg="#090a12",
-            sashwidth=7,
+            bg="#111318",
+            sashwidth=8,
             sashpad=0,
             bd=0,
             relief="flat",
             opaqueresize=True,
             sashcursor="sb_h_double_arrow"
         )
-        self.workspace_panes.grid(row=1, column=0, sticky="nsew", padx=10, pady=(6, 6))
+        self.workspace_panes.grid(row=1, column=0, sticky="nsew", padx=8, pady=8)
 
-        self.left_pane_wrap = tk.Frame(self.workspace_panes, bg="#090a12", bd=0)
-        self.right_pane_wrap = tk.Frame(self.workspace_panes, bg="#090a12", bd=0)
+        self.left_pane_wrap = tk.Frame(self.workspace_panes, bg="#111318", bd=0)
+        self.right_pane_wrap = tk.Frame(self.workspace_panes, bg="#111318", bd=0)
 
         self.panel_editor = IDECodeEditor(
             self.left_pane_wrap,
@@ -665,11 +667,11 @@ class DeskPilotApp(ctk.CTk):
             self._save_sash_ratio()
             self.workspace_panes.forget(self.right_pane_wrap)
             self._settings_panel_visible = False
-            self.btn_settings.configure(fg_color="#151728", border_color="#272b45")
+            self.btn_settings.configure(fg_color="#222733", border_color="#343B49")
         else:
             self.workspace_panes.add(self.right_pane_wrap, minsize=280, stretch="always")
             self._settings_panel_visible = True
-            self.btn_settings.configure(fg_color="#181a30", border_color="#6d28d9")
+            self.btn_settings.configure(fg_color="#272D39", border_color="#4F8CFF")
             self.after(30, self._restore_sash_position)
 
     # =========================================================================
@@ -677,85 +679,85 @@ class DeskPilotApp(ctk.CTk):
     # =========================================================================
 
     def _create_status_bar(self):
-        """Construct the modern midnight-violet status bar matching the mockup."""
+        """Construct the clean, readable 12px status bar."""
         self.statusbar = ctk.CTkFrame(
             self,
-            height=30,
+            height=34,
             corner_radius=0,
-            fg_color="#07080f",
+            fg_color="#1C2029",
             border_width=1,
-            border_color="#161829"
+            border_color="#343B49"
         )
         self.statusbar.grid(row=2, column=0, sticky="ew")
         self.statusbar.grid_propagate(False)
 
-        # Segment 1: Live execution status with glowing indicator dot
+        # Segment 1: Live execution status with indicator dot
         self.lbl_sb_status = ctk.CTkLabel(
             self.statusbar,
             text=" Ready to automate...",
-            image=self._icon("dot", "#10b981", 11),
+            image=self._icon("dot", "#22C55E", 12),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            text_color="#e2e8f0"
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            text_color="#E8ECF4"
         )
-        self.lbl_sb_status.pack(side="left", padx=(12, 8))
+        self.lbl_sb_status.pack(side="left", padx=(14, 10))
 
-        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#232642").pack(side="left", padx=2)
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=12), text_color="#343B49").pack(side="left", padx=2)
 
         # Segment 2: Current line / total lines
         self.lbl_sb_lines = ctk.CTkLabel(
             self.statusbar,
             text="Line: 1 / 1",
-            font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#94a3b8"
+            font=ctk.CTkFont(family="Consolas", size=12),
+            text_color="#A4ADBD"
         )
-        self.lbl_sb_lines.pack(side="left", padx=8)
+        self.lbl_sb_lines.pack(side="left", padx=10)
 
-        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#232642").pack(side="left", padx=2)
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=12), text_color="#343B49").pack(side="left", padx=2)
 
         # Segment 3: Typing progress percentage and char count
         self.lbl_sb_progress = ctk.CTkLabel(
             self.statusbar,
             text="Progress: 0.0% (0 / 0 chars)",
-            font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#a78bfa"
+            font=ctk.CTkFont(family="Consolas", size=12),
+            text_color="#36CFC9"
         )
-        self.lbl_sb_progress.pack(side="left", padx=8)
+        self.lbl_sb_progress.pack(side="left", padx=10)
 
         # Right far pill: DeskPilot v1.0
         ctk.CTkLabel(
             self.statusbar,
             text=" DeskPilot v1.0 ",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            fg_color="#2e1d5e",
-            text_color="#ddd6fe",
-            corner_radius=10,
-            padx=6,
-            pady=1
-        ).pack(side="right", padx=(6, 12), pady=4)
+            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
+            fg_color="#272D39",
+            text_color="#A4ADBD",
+            corner_radius=6,
+            padx=8,
+            pady=2
+        ).pack(side="right", padx=(8, 14), pady=4)
 
-        # Shortcut hints with crisp keyboard icon
+        # Shortcut hints with keyboard icon
         ctk.CTkLabel(
             self.statusbar,
             text=" F5 Start · F6 Pause · F7 Resume · F8 Stop",
-            image=self._icon("keyboard", "#64748b", 12),
+            image=self._icon("keyboard", "#A4ADBD", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=9),
-            text_color="#64748b"
-        ).pack(side="right", padx=6)
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        ).pack(side="right", padx=8)
 
-        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=10), text_color="#232642").pack(side="right", padx=2)
+        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=12), text_color="#343B49").pack(side="right", padx=2)
 
         # Segment 4: Estimated remaining time & elapsed time with clock icon
         self.lbl_sb_time = ctk.CTkLabel(
             self.statusbar,
             text=" Time: 00:00:00 • Elapsed: 00:00:00",
-            image=self._icon("clock", "#a78bfa", 12),
+            image=self._icon("clock", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            text_color="#cbd5e1"
+            font=ctk.CTkFont(family="Consolas", size=12),
+            text_color="#E8ECF4"
         )
-        self.lbl_sb_time.pack(side="right", padx=8)
+        self.lbl_sb_time.pack(side="right", padx=10)
 
     # =========================================================================
     # 4. EXECUTOR TELEMETRY & LISTENERS
@@ -775,8 +777,8 @@ class DeskPilotApp(ctk.CTk):
             self._ui_actions.put(lambda: (
                 self.lbl_sb_status.configure(
                     text=f" Countdown: {secs}s (Switch to target window)",
-                    image=self._icon("dot", "#f59e0b", 11),
-                    text_color="#fbbf24"
+                    image=self._icon("dot", "#F5B942", 12),
+                    text_color="#F5B942"
                 ),
                 self.lbl_sb_time.configure(
                     text=f" Time: {rem_str} • Elapsed: 00:00:00"
@@ -820,8 +822,8 @@ class DeskPilotApp(ctk.CTk):
                     m_status = tel.get("status", "Typo -> Erasing one-by-one...")
                     self._ui_actions.put(lambda s=m_status: self.lbl_sb_status.configure(
                         text=f" {s}",
-                        image=self._icon("dot", "#f59e0b", 11),
-                        text_color="#fbbf24"
+                        image=self._icon("dot", "#F5B942", 12),
+                        text_color="#F5B942"
                     ))
                 else:
                     self._ui_actions.put(lambda: self._update_live_telemetry(ln, idx, tot, pct, rem_str, el_str, ch, col, cat))
@@ -836,14 +838,14 @@ class DeskPilotApp(ctk.CTk):
             if act_text and "Moving mouse" in act_text:
                 self._ui_actions.put(lambda: self.lbl_sb_status.configure(
                     text=f" {act_text}",
-                    image=self._icon("dot", "#c084fc", 11),
-                    text_color="#c084fc"
+                    image=self._icon("dot", "#36CFC9", 12),
+                    text_color="#36CFC9"
                 ))
             elif act_text and "Rest Pause" in act_text:
                 self._ui_actions.put(lambda: self.lbl_sb_status.configure(
                     text=f" {act_text} • [F7 to Skip]",
-                    image=self._icon("dot", "#f59e0b", 11),
-                    text_color="#fbbf24"
+                    image=self._icon("dot", "#F5B942", 12),
+                    text_color="#F5B942"
                 ))
 
         def on_rest_pause_countdown(rem_secs, tot_secs):
@@ -851,8 +853,8 @@ class DeskPilotApp(ctk.CTk):
             ss = rem_secs % 60
             self._ui_actions.put(lambda: self.lbl_sb_status.configure(
                 text=f" Rest Pause: auto-resuming in {mm:02d}:{ss:02d}... [F7 to Skip]",
-                image=self._icon("dot", "#f59e0b", 11),
-                text_color="#fbbf24"
+                image=self._icon("dot", "#F5B942", 12),
+                text_color="#F5B942"
             ))
 
         executor.on_status_change = on_state
@@ -876,67 +878,67 @@ class DeskPilotApp(ctk.CTk):
             disp_c = repr(ch)[1:-1] if ch else ""
             self.lbl_sb_status.configure(
                 text=f" Typing '{disp_c}' [{cat}]",
-                image=self._icon("dot", "#a78bfa", 11),
-                text_color="#c4b5fd"
+                image=self._icon("dot", "#36CFC9", 12),
+                text_color="#E8ECF4"
             )
         self.panel_editor.show_typing_pointer(line, col, ch)
 
     def _update_ui_state(self, state: ExecutionState):
         """Synchronize action dock buttons and status text based on execution state."""
         if state == ExecutionState.RUNNING:
-            self.btn_start.configure(state="disabled", fg_color="#2d2054")
-            self.btn_pause.configure(state="normal", fg_color="#2a2212", text_color="#fbbf24")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#121a2d")
-            self.btn_stop.configure(state="normal", fg_color="#7f1d1d", hover_color="#991b1b", text_color="#ffffff")
+            self.btn_start.configure(state="disabled", fg_color="#2A4069")
+            self.btn_pause.configure(state="normal", fg_color="#272D39", hover_color="#323947", text_color="#E8ECF4")
+            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42", text_color="#A4ADBD")
+            self.btn_stop.configure(state="normal", fg_color="#993232", hover_color="#B73C3C", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=" Typing...",
-                image=self._icon("dot", "#8b5cf6", 11),
-                text_color="#c4b5fd"
+                image=self._icon("dot", "#4F8CFF", 12),
+                text_color="#E8ECF4"
             )
 
         elif state == ExecutionState.REST_PAUSED:
-            self.btn_start.configure(state="disabled", fg_color="#2d2054")
-            self.btn_pause.configure(state="disabled", fg_color="#181b2c")
-            self.btn_resume.configure(state="normal", text=" Skip Rest", fg_color="#2563eb", hover_color="#1d4ed8", text_color="#ffffff")
-            self.btn_stop.configure(state="normal", fg_color="#7f1d1d", hover_color="#991b1b", text_color="#ffffff")
+            self.btn_start.configure(state="disabled", fg_color="#2A4069")
+            self.btn_pause.configure(state="disabled", fg_color="#272D39")
+            self.btn_resume.configure(state="normal", text=" Skip Rest", fg_color="#4F8CFF", hover_color="#3B7BE8", text_color="#FFFFFF")
+            self.btn_stop.configure(state="normal", fg_color="#993232", hover_color="#B73C3C", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=" Rest Pause: auto-resuming... [F7 to Skip]",
-                image=self._icon("dot", "#f59e0b", 11),
-                text_color="#fbbf24"
+                image=self._icon("dot", "#F5B942", 12),
+                text_color="#F5B942"
             )
             if self.config_data.get("safety", {}).get("beep_on_countdown", True):
                 threading.Thread(target=self._play_chime, args=("rest",), daemon=True).start()
 
         elif state == ExecutionState.COUNTDOWN:
-            self.btn_start.configure(state="disabled", fg_color="#2d2054")
-            self.btn_pause.configure(state="disabled", fg_color="#181b2c")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#121a2d")
-            self.btn_stop.configure(state="normal", fg_color="#7f1d1d", text_color="#ffffff")
+            self.btn_start.configure(state="disabled", fg_color="#2A4069")
+            self.btn_pause.configure(state="disabled", fg_color="#272D39")
+            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42")
+            self.btn_stop.configure(state="normal", fg_color="#993232", text_color="#FFFFFF")
 
         elif state == ExecutionState.PAUSED:
-            self.btn_start.configure(state="disabled", fg_color="#2d2054")
-            self.btn_pause.configure(state="disabled", fg_color="#181b2c")
-            self.btn_resume.configure(state="normal", text=" Resume", fg_color="#2563eb", hover_color="#1d4ed8", text_color="#ffffff")
-            self.btn_stop.configure(state="normal", fg_color="#7f1d1d", text_color="#ffffff")
+            self.btn_start.configure(state="disabled", fg_color="#2A4069")
+            self.btn_pause.configure(state="disabled", fg_color="#272D39")
+            self.btn_resume.configure(state="normal", text=" Resume", fg_color="#4F8CFF", hover_color="#3B7BE8", text_color="#FFFFFF")
+            self.btn_stop.configure(state="normal", fg_color="#993232", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=f" Automation Paused at Line {self._last_typed_line}",
-                image=self._icon("dot", "#f59e0b", 11),
-                text_color="#fbbf24"
+                image=self._icon("dot", "#F5B942", 12),
+                text_color="#F5B942"
             )
 
         else:  # IDLE, STOPPED, COMPLETED, EMERGENCY_STOPPED
-            self.btn_start.configure(state="normal", fg_color="#7c3aed", hover_color="#6d28d9")
-            self.btn_pause.configure(state="disabled", fg_color="#181b2c", text_color="#cbd5e1")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#121a2d", text_color="#93c5fd")
-            self.btn_stop.configure(state="disabled", fg_color="#1c141d", text_color="#fca5a5")
+            self.btn_start.configure(state="normal", fg_color="#4F8CFF", hover_color="#3B7BE8")
+            self.btn_pause.configure(state="disabled", fg_color="#272D39", text_color="#E8ECF4")
+            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42", text_color="#E8ECF4")
+            self.btn_stop.configure(state="disabled", fg_color="#2D1D21", text_color="#EF5350")
 
             self.panel_editor.clear_typing_pointer()
 
             if state == ExecutionState.COMPLETED:
                 self.lbl_sb_status.configure(
                     text=" Completed Successfully",
-                    image=self._icon("dot", "#10b981", 11),
-                    text_color="#34d399"
+                    image=self._icon("dot", "#22C55E", 12),
+                    text_color="#22C55E"
                 )
                 code = self.panel_editor.get_code()
                 tot_chars = len(code)
@@ -950,20 +952,20 @@ class DeskPilotApp(ctk.CTk):
             elif state == ExecutionState.EMERGENCY_STOPPED:
                 self.lbl_sb_status.configure(
                     text=" EMERGENCY STOP (Inputs Released)",
-                    image=self._icon("dot", "#ef4444", 11),
-                    text_color="#f87171"
+                    image=self._icon("dot", "#EF5350", 12),
+                    text_color="#EF5350"
                 )
             elif state == ExecutionState.STOPPED:
                 self.lbl_sb_status.configure(
                     text=" Stopped",
-                    image=self._icon("dot", "#64748b", 11),
-                    text_color="#94a3b8"
+                    image=self._icon("dot", "#A4ADBD", 12),
+                    text_color="#A4ADBD"
                 )
             else:
                 self.lbl_sb_status.configure(
                     text=" Ready to automate...",
-                    image=self._icon("dot", "#10b981", 11),
-                    text_color="#e2e8f0"
+                    image=self._icon("dot", "#22C55E", 12),
+                    text_color="#E8ECF4"
                 )
 
     # =========================================================================
@@ -1145,24 +1147,24 @@ class DeskPilotApp(ctk.CTk):
 
     def _handle_pause_automation(self):
         """Temporarily pause typing at the current character boundary with instant feedback."""
-        self.btn_pause.configure(state="disabled", fg_color="#181b2c", text_color="#cbd5e1")
-        self.btn_resume.configure(state="normal", text=" Resume", fg_color="#2563eb", text_color="#ffffff")
+        self.btn_pause.configure(state="disabled", fg_color="#272D39", text_color="#A4ADBD")
+        self.btn_resume.configure(state="normal", text=" Resume", fg_color="#4F8CFF", text_color="#FFFFFF")
         self.lbl_sb_status.configure(
             text=f" Automation Paused at Line {self._last_typed_line}",
-            image=self._icon("dot", "#f59e0b", 11),
-            text_color="#fbbf24"
+            image=self._icon("dot", "#F5B942", 12),
+            text_color="#F5B942"
         )
         self.update_idletasks()
         executor.pause()
 
     def _handle_resume_automation(self):
         """Resume typing from the exact paused character position or skip rest pause with instant feedback."""
-        self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#121a2d", text_color="#93c5fd")
-        self.btn_pause.configure(state="normal", fg_color="#2a2212", text_color="#fbbf24")
+        self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42", text_color="#E8ECF4")
+        self.btn_pause.configure(state="normal", fg_color="#272D39", text_color="#E8ECF4")
         self.lbl_sb_status.configure(
             text=" Typing...",
-            image=self._icon("dot", "#8b5cf6", 11),
-            text_color="#c4b5fd"
+            image=self._icon("dot", "#4F8CFF", 12),
+            text_color="#E8ECF4"
         )
         self.update_idletasks()
         if executor.get_state() == ExecutionState.REST_PAUSED:
@@ -1176,21 +1178,21 @@ class DeskPilotApp(ctk.CTk):
         if self._random_pause_enabled:
             self.btn_rest_pause.configure(
                 text=" Rest: ON",
-                image=self._icon("coffee", "#6ee7b7", 13),
-                fg_color="#0d1a14",
-                hover_color="#13251c",
-                text_color="#6ee7b7",
-                border_color="#1a3a2d"
+                image=self._icon("coffee", "#22C55E", 14),
+                fg_color="#1B2B24",
+                hover_color="#23382F",
+                text_color="#22C55E",
+                border_color="#2E5442"
             )
             logger.info("SYSTEM", "Random Rest Pause enabled (human breaks between random line intervals).")
         else:
             self.btn_rest_pause.configure(
                 text=" Rest: OFF",
-                image=self._icon("coffee", "#6b7280", 13),
-                fg_color="#161825",
-                hover_color="#1e2238",
-                text_color="#94a3b8",
-                border_color="#252840"
+                image=self._icon("coffee", "#A4ADBD", 14),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#A4ADBD",
+                border_color="#343B49"
             )
             logger.info("SYSTEM", "Random Rest Pause disabled.")
         if hasattr(self, "panel_settings"):
@@ -1225,18 +1227,18 @@ class DeskPilotApp(ctk.CTk):
         # Update toolbar button concisely
         self.btn_checkpoint.configure(
             text=f" Mark: L{self.checkpoint_line}",
-            image=self._icon("checkpoint_ok", "#c7d2fe", 14),
-            fg_color="#2d1b69",
-            hover_color="#3730a3",
-            text_color="#c7d2fe",
-            border_color="#5b21b6"
+            image=self._icon("checkpoint_ok", "#36CFC9", 14),
+            fg_color="#1D2A42",
+            hover_color="#273A5C",
+            text_color="#36CFC9",
+            border_color="#4F8CFF"
         )
         self.btn_clear_checkpoint.pack(side="left", padx=(2, 0))
 
         self.lbl_sb_status.configure(
             text=f" Checkpoint set at Line {self.checkpoint_line} (Char {self.checkpoint_char_index})",
-            image=self._icon("dot", "#a78bfa", 11),
-            text_color="#c4b5fd"
+            image=self._icon("dot", "#36CFC9", 12),
+            text_color="#36CFC9"
         )
         self._reflow_navbar()
         self.update_idletasks()
@@ -1248,17 +1250,17 @@ class DeskPilotApp(ctk.CTk):
         self.checkpoint_line = None
         self.btn_checkpoint.configure(
             text=" Checkpoint: 00:00",
-            image=self._icon("checkpoint_ok", "#34d399", 14),
-            fg_color="#0d1f1b",
-            hover_color="#132e27",
-            text_color="#34d399",
-            border_color="#164236"
+            image=self._icon("checkpoint_ok", "#22C55E", 14),
+            fg_color="#1B2B24",
+            hover_color="#23382F",
+            text_color="#22C55E",
+            border_color="#2E5442"
         )
         self.btn_clear_checkpoint.pack_forget()
         self.lbl_sb_status.configure(
             text=" Checkpoint cleared",
-            image=self._icon("dot", "#10b981", 11),
-            text_color="#94a3b8"
+            image=self._icon("dot", "#22C55E", 12),
+            text_color="#A4ADBD"
         )
         self._reflow_navbar()
         self.update_idletasks()
@@ -1275,8 +1277,8 @@ class DeskPilotApp(ctk.CTk):
         self._update_estimated_time()
         self.lbl_sb_status.configure(
             text=" Ready to automate...",
-            image=self._icon("dot", "#10b981", 11),
-            text_color="#e2e8f0"
+            image=self._icon("dot", "#22C55E", 12),
+            text_color="#E8ECF4"
         )
 
     def _handle_open_file(self):
@@ -1352,20 +1354,20 @@ class DeskPilotApp(ctk.CTk):
         if self._random_pause_enabled:
             self.btn_rest_pause.configure(
                 text=" Rest: ON",
-                image=self._icon("coffee", "#6ee7b7", 13),
-                fg_color="#0d1a14",
-                hover_color="#13251c",
-                text_color="#6ee7b7",
-                border_color="#1a3a2d"
+                image=self._icon("coffee", "#22C55E", 14),
+                fg_color="#1B2B24",
+                hover_color="#23382F",
+                text_color="#22C55E",
+                border_color="#2E5442"
             )
         else:
             self.btn_rest_pause.configure(
                 text=" Rest: OFF",
-                image=self._icon("coffee", "#6b7280", 13),
-                fg_color="#161825",
-                hover_color="#1e2238",
-                text_color="#94a3b8",
-                border_color="#252840"
+                image=self._icon("coffee", "#A4ADBD", 14),
+                fg_color="#272D39",
+                hover_color="#323947",
+                text_color="#A4ADBD",
+                border_color="#343B49"
             )
 
         # Update editor indent & badge
