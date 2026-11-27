@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     "mistakes": {
         "enabled": True,              # Enable natural human typo simulation
         "chance": 0.02,               # Typo probability per character (~2%, ~1 mistake per 50 chars)
+        "mode": "both",               # "both" (mixed words & typos), "words" (word jump-ahead), "chars" (character typos)
     },
 
     # Random Rest Breaks (e.g. Work 20–25 minutes, then take a custom 3–5 minute human break with auto-resume)

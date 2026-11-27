@@ -10,7 +10,8 @@
     },
     "mistakes": {
         "enabled": true,
-        "chance": 0.04
+        "chance": 0.04,
+        "mode": "words"
     },
     "random_pause": {
         "enabled": true,
@@ -44,7 +45,7 @@
     },
     "safety": {
         "failsafe": true,
-        "countdown_seconds": 3,
+        "countdown_seconds": 7,
         "require_confirmation": true,
         "emergency_hotkey": "ctrl+alt+esc",
         "beep_on_countdown": true

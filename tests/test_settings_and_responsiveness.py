@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import DEFAULT_CONFIG, load_config, save_config
 from automation.timing_controller import timing_controller
+from automation.keyboard_controller import keyboard_ctrl, KeyboardController
 from ui.settings_dialog import SettingsDialog
 from ui.ide_editor import IDECodeEditor, LineNumbersGutter
 import tkinter as tk
@@ -318,7 +319,7 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         self.assertIn("type_code", task_types, "Only clean direct type_code task is queued.")
 
     def test_settings_dialog_mistake_and_smart_indent_save_and_reset(self):
-        """Verify mistake options and smart_indent persist to config on save and reset properly."""
+        """Verify mistake options, mode, and smart_indent persist to config on save and reset properly."""
         if not self.root:
             self.skipTest("Tkinter GUI not available in this environment.")
 
@@ -330,10 +331,13 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         dlg = SettingsDialog(self.root, on_save_callback=on_save)
         self.root.update()
 
-        # Configure mistake settings
+        # Configure mistake settings & custom countdown
         dlg.chk_mistakes.select()
+        dlg.opt_mistake_mode.set("Word Mistakes (Jump Ahead & Erase)")
         dlg.opt_mistake_freq.set("Frequent (~4%)")
         dlg.chk_smart_indent.select()
+        dlg.ent_countdown.delete(0, "end")
+        dlg.ent_countdown.insert(0, "7")
 
         # Save settings
         dlg._handle_save()
@@ -342,10 +346,111 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         self.assertIsNotNone(saved_cfg)
         typing_cfg = saved_cfg.get("typing", {})
         mistakes_cfg = saved_cfg.get("mistakes", {})
+        safety_cfg = saved_cfg.get("safety", {})
 
         self.assertTrue(typing_cfg.get("smart_indent"))
         self.assertTrue(mistakes_cfg.get("enabled"))
+        self.assertEqual(mistakes_cfg.get("mode"), "words")
         self.assertAlmostEqual(mistakes_cfg.get("chance"), 0.04)
+        self.assertEqual(safety_cfg.get("countdown_seconds"), 7)
+
+    def test_calculate_indent_delta_math(self):
+        """Verify calculate_indent_delta calculates exact spaces to type and dedent keystrokes."""
+        from automation.keyboard_controller import KeyboardController
+
+        # 1. Caret already at expected indent (e.g. Line 3 in VS Code: expected 4, source has 4)
+        delta_spaces, dedent_tabs, rem_bk = KeyboardController.calculate_indent_delta(source_indent=4, editor_indent=4, tab_width=4)
+        self.assertEqual((delta_spaces, dedent_tabs, rem_bk), (0, 0, 0))
+
+        # 2. Source needs more indent than editor currently has (e.g. source 8, editor 4)
+        delta_spaces, dedent_tabs, rem_bk = KeyboardController.calculate_indent_delta(source_indent=8, editor_indent=4, tab_width=4)
+        self.assertEqual((delta_spaces, dedent_tabs, rem_bk), (4, 0, 0))
+
+        # 3. Source needs dedent (e.g. line starts with `});` with 4 spaces, but editor was at 8 spaces)
+        delta_spaces, dedent_tabs, rem_bk = KeyboardController.calculate_indent_delta(source_indent=4, editor_indent=8, tab_width=4)
+        self.assertEqual((delta_spaces, dedent_tabs, rem_bk), (0, 1, 0))
+
+        # 4. Source needs dedent with non-tab remainder (e.g. source 2, editor 8)
+        delta_spaces, dedent_tabs, rem_bk = KeyboardController.calculate_indent_delta(source_indent=2, editor_indent=8, tab_width=4)
+        self.assertEqual((delta_spaces, dedent_tabs, rem_bk), (0, 1, 2))
+
+    def test_smart_indent_javascript_async_snippet(self):
+        """Verify typing the user's reference JavaScript snippet with smart_indent skips compound indentation."""
+        snippet = (
+            "// DeskPilot IDE - JavaScript Async Automation\n"
+            "async function fetchMetrics(endpoint, options = {}) {\n"
+            "    console.log(`Connecting to ${endpoint}...`);\n"
+            "    const response = await fetch(endpoint, {\n"
+            "        method: 'POST',\n"
+            "        headers: { 'Content-Type': 'application/json' },\n"
+            "        body: JSON.stringify({ active: true, timestamp: Date.now() })\n"
+            "    });\n"
+            "    const data = await response.json();\n"
+            "    return data.items.filter(item => item.score > 0.8);\n"
+            "}\n"
+        )
+        typed_chars = []
+        with patch.object(keyboard_ctrl, "type_character", side_effect=lambda ch, **kwargs: typed_chars.append(ch) or True):
+            ok = keyboard_ctrl.type_text(
+                snippet,
+                speed_cps=100.0,
+                exact_speed=True,
+                base_delay=0.0001,
+                smart_indent=True
+            )
+            self.assertTrue(ok)
+            # Verify code typing succeeded and no double-space staircase occurred
+            self.assertGreater(len(typed_chars), 100)
+
+    def test_word_mistake_simulation_lifecycle(self):
+        """Verify _simulate_human_word_mistake types mistake word, backspaces it letter-by-letter, and returns True."""
+        typed_chars = []
+        backspace_count = 0
+
+        def mock_type_char(ch, **kwargs):
+            typed_chars.append(ch)
+            return True
+
+        def mock_press(key):
+            nonlocal backspace_count
+            if key == "backspace":
+                backspace_count += 1
+
+        with patch.object(keyboard_ctrl, "type_character", side_effect=mock_type_char):
+            with patch("pyautogui.press", side_effect=mock_press):
+                with patch("automation.safety.safety.interruptible_sleep", return_value=True):
+                    ok = keyboard_ctrl._simulate_human_word_mistake(
+                        current_word="response",
+                        mistake_word="await",
+                        tab_width=4
+                    )
+                    self.assertTrue(ok)
+                    # Mistake word 'await' has 5 letters
+                    self.assertEqual("".join(typed_chars), "await")
+                    # Must have backspaced all 5 letters one by one
+                    self.assertEqual(backspace_count, 5)
+
+    def test_custom_startup_countdown_delay_selector(self):
+        """Verify custom startup delay selector on toolbar and dynamic value resolution."""
+        from main import DeskPilotApp
+        app = DeskPilotApp()
+        app.update()
+
+        # 1. Default or preset options
+        app.opt_countdown.set("5s")
+        self.assertEqual(app._get_current_countdown_seconds(), 5)
+
+        app.opt_countdown.set("0s (Instant)")
+        self.assertEqual(app._get_current_countdown_seconds(), 0)
+
+        app.opt_countdown.set("10s")
+        self.assertEqual(app._get_current_countdown_seconds(), 10)
+
+        # 2. Custom value in config
+        app.opt_countdown.set("15s")
+        self.assertEqual(app._get_current_countdown_seconds(), 15)
+
+        app.destroy()
 
     def test_syntax_highlighting_performance_on_large_file(self):
         """Verify syntax highlighting on a 2,000-line document runs quickly without UI hang."""

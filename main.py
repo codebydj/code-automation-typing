@@ -394,7 +394,25 @@ class DeskPilotApp(ctk.CTk):
             curr_vals.insert(0, speed_txt)
             self.opt_speed.configure(values=curr_vals)
         self.opt_speed.set(speed_txt)
-        self.opt_speed.pack(side="left", padx=(1, 2))
+        self.opt_speed.pack(side="left", padx=(1, 4))
+
+        ctk.CTkLabel(self.selectors_deck, text="Delay:", font=ctk.CTkFont(size=10), text_color="#94a3b8").pack(side="left", padx=(2, 1))
+        self.opt_countdown = ctk.CTkOptionMenu(
+            self.selectors_deck,
+            values=["3s", "0s (Instant)", "1s", "2s", "5s", "10s", "Custom..."],
+            width=76,
+            height=26,
+            font=ctk.CTkFont(size=10),
+            command=self._on_countdown_changed
+        )
+        curr_cd = int(self.config_data.get("safety", {}).get("countdown_seconds", 3))
+        cd_display = f"{curr_cd}s" if curr_cd > 0 else "0s (Instant)"
+        cd_vals = list(self.opt_countdown.cget("values"))
+        if cd_display not in cd_vals:
+            cd_vals.insert(0, cd_display)
+            self.opt_countdown.configure(values=cd_vals)
+        self.opt_countdown.set(cd_display)
+        self.opt_countdown.pack(side="left", padx=(1, 2))
 
         # Initial responsive reflow and window configure listener
         self._navbar_reflow_timer = None
@@ -569,8 +587,9 @@ class DeskPilotApp(ctk.CTk):
 
                 cat = tel.get("category", "")
                 if tel.get("is_mistake"):
-                    self._ui_actions.put(lambda: self.lbl_sb_status.configure(
-                        text=f"● Typo -> Erasing one-by-one...",
+                    m_status = tel.get("status", "Typo -> Erasing one-by-one...")
+                    self._ui_actions.put(lambda s=m_status: self.lbl_sb_status.configure(
+                        text=f"● {s}",
                         text_color="#f59e0b"
                     ))
                 else:
@@ -699,6 +718,51 @@ class DeskPilotApp(ctk.CTk):
         except Exception:
             return float(self.config_data.get("typing", {}).get("speed_cps", 3.0))
 
+    def _get_current_countdown_seconds(self) -> int:
+        """Parse startup countdown delay in seconds from toolbar selector or config."""
+        try:
+            val_str = self.opt_countdown.get()
+            if "instant" in val_str.lower() or val_str.startswith("0"):
+                return 0
+            val = int(val_str.split()[0].replace("s", ""))
+            return max(0, val)
+        except Exception:
+            return int(self.config_data.get("safety", {}).get("countdown_seconds", 3))
+
+    def _on_countdown_changed(self, choice: str):
+        """Handle user changing startup countdown from toolbar."""
+        if choice == "Custom...":
+            dialog = ctk.CTkInputDialog(
+                text="Enter custom startup countdown in seconds (0 = instant start):",
+                title="Custom Startup Delay"
+            )
+            val = dialog.get_input()
+            if val is not None:
+                try:
+                    num_sec = max(0, int(val.strip()))
+                    display = f"{num_sec}s" if num_sec > 0 else "0s (Instant)"
+                    vals = list(self.opt_countdown.cget("values"))
+                    if display not in vals:
+                        vals.insert(0, display)
+                        self.opt_countdown.configure(values=vals)
+                    self.opt_countdown.set(display)
+                    self.config_data.setdefault("safety", {})["countdown_seconds"] = num_sec
+                    save_config(self.config_data)
+                    logger.info("SETTINGS", f"Custom startup countdown set to {num_sec}s.")
+                except ValueError:
+                    messagebox.showerror("Invalid Input", "Please enter a valid positive integer number of seconds.")
+                    curr = self._get_current_countdown_seconds()
+                    self.opt_countdown.set(f"{curr}s" if curr > 0 else "0s (Instant)")
+            else:
+                curr = self._get_current_countdown_seconds()
+                self.opt_countdown.set(f"{curr}s" if curr > 0 else "0s (Instant)")
+        else:
+            num_sec = self._get_current_countdown_seconds()
+            self.config_data.setdefault("safety", {})["countdown_seconds"] = num_sec
+            save_config(self.config_data)
+            logger.info("SETTINGS", f"Startup countdown set to {num_sec}s.")
+        self._update_estimated_time()
+
     def _handle_start_automation(self):
         """
         Validate editor code, build sequential typing task, focus target application,
@@ -711,7 +775,7 @@ class DeskPilotApp(ctk.CTk):
 
         target_app = self.opt_target.get()
         speed_cps = self._get_current_speed_cps()
-        countdown = 3
+        countdown = self._get_current_countdown_seconds()
 
         # Prepare sequential task list (direct typing, no invasive window manipulation)
         tasks = []
@@ -743,6 +807,7 @@ class DeskPilotApp(ctk.CTk):
         mistake_cfg = self.config_data.get("mistakes", {})
         m_sim_enabled = bool(mistake_cfg.get("enabled", True))
         m_sim_chance = float(mistake_cfg.get("chance", 0.02))
+        m_sim_mode = str(mistake_cfg.get("mode", "both"))
         smart_indent_enabled = bool(self.config_data.get("typing", {}).get("smart_indent", True))
 
         tasks.append({
@@ -771,6 +836,7 @@ class DeskPilotApp(ctk.CTk):
             "smart_indent": smart_indent_enabled,
             "mistake_enabled": m_sim_enabled,
             "mistake_chance": m_sim_chance,
+            "mistake_mode": m_sim_mode,
             "target_window": target_app,
             "description": f"Type code ({'Difficulty-Based' if is_difficulty else 'Fixed CPS'} at {speed_cps:.1f} CPS, {len(code)} chars)"
         })
@@ -1124,10 +1190,11 @@ class DeskPilotApp(ctk.CTk):
         rest_duration = (int(rp_cfg.get("min_duration_seconds", 180)), int(rp_cfg.get("max_duration_seconds", 360)))
 
         from automation.timing_controller import timing_controller
+        cd_secs = self._get_current_countdown_seconds() if hasattr(self, "_get_current_countdown_seconds") else 3
         _, est_time_str = timing_controller.calculate_sequence_estimate(
             text=code,
             cps=speed_cps,
-            countdown_seconds=3,
+            countdown_seconds=cd_secs,
             mouse_move_enabled=True,
             use_difficulty=is_difficulty,
             random_pause_enabled=getattr(self, "_random_pause_enabled", False),

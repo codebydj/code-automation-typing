@@ -7,8 +7,9 @@ and standard shortcut execution with character-level pause/resume.
 import time
 import math
 import random
+import re
 import threading
-from typing import Callable, Optional, List, Dict, Any, Union
+from typing import Callable, Optional, List, Dict, Any, Union, Tuple
 import pyautogui
 import pyperclip
 import keyboard
@@ -176,6 +177,99 @@ class KeyboardController:
         """
         return True
 
+    @staticmethod
+    def calculate_indent_delta(
+        source_indent: int,
+        editor_indent: int,
+        tab_width: int = 4
+    ) -> Tuple[int, int, int]:
+        """
+        Calculate relative indentation delta between source code and editor state.
+        Returns: (spaces_to_type, dedent_tabs_to_press, backspaces_to_press)
+        """
+        delta = source_indent - editor_indent
+        if delta > 0:
+            return delta, 0, 0
+        elif delta < 0:
+            excess = -delta
+            dedent_tabs = excess // tab_width
+            rem_backspaces = excess % tab_width
+            return 0, dedent_tabs, rem_backspaces
+        else:
+            return 0, 0, 0
+
+    def _simulate_human_word_mistake(
+        self,
+        current_word: str,
+        mistake_word: str,
+        tab_width: Optional[int] = None,
+        progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+        telemetry_base: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """
+        Simulate an authentic human word mistake: jumping ahead to the next word,
+        typing it, pausing in cognitive realization, backspacing it letter-by-letter,
+        and pausing briefly before resuming typing the actual word.
+        """
+        try:
+            mistake_to_type = mistake_word[:6] if len(mistake_word) > 6 else mistake_word
+            logger.action(
+                "KEYBOARD",
+                f"Simulating human word mistake: jumping ahead to type '{mistake_to_type}' instead of '{current_word}'"
+            )
+
+            # 1. Type mistake word character by character
+            for i, mc in enumerate(mistake_to_type):
+                self.type_character(mc, tab_width=tab_width)
+                if progress_callback and telemetry_base:
+                    try:
+                        t = dict(telemetry_base)
+                        t.update({
+                            "char": mc,
+                            "is_mistake": True,
+                            "status": f"Word mistake: typed '{mistake_to_type[:i+1]}' -> Erasing..."
+                        })
+                        progress_callback(t)
+                    except Exception:
+                        pass
+                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+
+            # 2. Natural human realization pause (0.24s - 0.45s: "Wait, that's the next word!")
+            if progress_callback and telemetry_base:
+                try:
+                    t = dict(telemetry_base)
+                    t.update({
+                        "is_mistake": True,
+                        "status": f"Realized mistake: '{mistake_to_type}' -> Erasing letter-by-letter..."
+                    })
+                    progress_callback(t)
+                except Exception:
+                    pass
+            safety.interruptible_sleep(random.uniform(0.24, 0.45))
+
+            # 3. Erase mistake word one-by-one with Backspace
+            for i in range(len(mistake_to_type)):
+                pyautogui.press("backspace")
+                if progress_callback and telemetry_base:
+                    try:
+                        rem_word = mistake_to_type[:len(mistake_to_type) - 1 - i]
+                        t = dict(telemetry_base)
+                        t.update({
+                            "is_mistake": True,
+                            "status": f"Erasing: '{rem_word}'..." if rem_word else "Erasing complete -> Retyping actual word"
+                        })
+                        progress_callback(t)
+                    except Exception:
+                        pass
+                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+
+            # 4. Brief cognitive re-focus pause before typing the actual word (0.15s - 0.28s)
+            safety.interruptible_sleep(random.uniform(0.15, 0.28))
+            return True
+        except Exception as e:
+            logger.warning("KEYBOARD", f"Word mistake simulation error: {e}")
+            return False
+
     def _simulate_human_mistake(self, ch: str, tab_width: Optional[int] = None) -> bool:
         """
         Simulate an authentic human typo, reaction delay, and one-by-one Backspace correction.
@@ -244,6 +338,7 @@ class KeyboardController:
         smart_indent: bool = False,
         mistake_enabled: bool = False,
         mistake_chance: float = 0.02,
+        mistake_mode: str = "both",
         progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
         pause_event: Optional[threading.Event] = None,
         stop_event: Optional[threading.Event] = None,
@@ -253,7 +348,7 @@ class KeyboardController:
         """
         Type multiline text at a configurable cadence (Fixed 3 CPS average or
         Variable demonstration timing) with character-level pause/resume,
-        exact source code preservation, and line-interval mouse coordination.
+        exact source code preservation, relative smart indentation, and line-interval mouse coordination.
         """
         if not text:
             return True
@@ -299,8 +394,54 @@ class KeyboardController:
         logger.action(
             "KEYBOARD",
             f"Starting typing ({total_chars} chars, CPS={effective_cps:.1f}, "
-            f"difficulty_mode={'ACTIVE' if use_difficulty else 'FIXED'}, start_idx={start_index + 1})."
+            f"difficulty_mode={'ACTIVE' if use_difficulty else 'FIXED'}, start_idx={start_index + 1}, "
+            f"mistake_mode={mistake_mode}, smart_indent={smart_indent})."
         )
+
+        # Smart Indentation Tracking (Relative Delta Engine)
+        effective_tab_width = tab_width if tab_width is not None and 1 <= tab_width <= 8 else 4
+        editor_indent = 0
+        skip_indent_indices = set()
+        line_dedents: Dict[int, Tuple[int, int]] = {}  # line_start_idx -> (dedent_tabs, rem_bk)
+
+        if smart_indent:
+            curr_pos = 0
+            while curr_pos < total_chars:
+                line_nl = text.find("\n", curr_pos)
+                if line_nl == -1:
+                    line_nl = total_chars
+                line_str = text[curr_pos:line_nl]
+
+                lead_spaces = 0
+                for c in line_str:
+                    if c == " ":
+                        lead_spaces += 1
+                    elif c == "\t":
+                        lead_spaces += effective_tab_width
+                    else:
+                        break
+
+                stripped_line = line_str.strip()
+                if stripped_line:
+                    if stripped_line.startswith(("}", ")", "]")):
+                        editor_indent = max(0, editor_indent - effective_tab_width)
+
+                    delta, dedent_tabs, rem_bk = self.calculate_indent_delta(
+                        lead_spaces, editor_indent, effective_tab_width
+                    )
+                    if dedent_tabs > 0 or rem_bk > 0:
+                        line_dedents[curr_pos] = (dedent_tabs, rem_bk)
+
+                    satisfied_spaces = min(lead_spaces, editor_indent)
+                    for s_idx in range(curr_pos, curr_pos + satisfied_spaces):
+                        skip_indent_indices.add(s_idx)
+
+                    if stripped_line.endswith(("{", "(", "[", ":")):
+                        editor_indent = lead_spaces + effective_tab_width
+                    else:
+                        editor_indent = lead_spaces
+
+                curr_pos = line_nl + 1
 
         try:
             last_mistake_idx = -50
@@ -332,8 +473,69 @@ class KeyboardController:
                     next_char_deadline = time.monotonic()
                     logger.info("KEYBOARD", f"Typing resumed from char {human_idx}/{total_chars}.")
 
-                # Human mistake simulation: random typo and one-by-one backspace correction
+                # Smart indent: if this index is a line start with excess indentation, apply dedents first
+                if smart_indent and idx in line_dedents:
+                    d_tabs, r_bk = line_dedents.pop(idx)
+                    for _ in range(d_tabs):
+                        pyautogui.hotkey("shift", "tab")
+                        safety.interruptible_sleep(0.04)
+                    safety.reset_hardware_state()
+                    for _ in range(r_bk):
+                        pyautogui.press("backspace")
+                        safety.interruptible_sleep(0.03)
+
+                # Smart indent: skip redundant leading spaces already satisfied by editor's auto-indent
+                if smart_indent and idx in skip_indent_indices:
+                    typed_count += 1
+                    current_col += 1
+                    continue
+
+                # Human mistake simulation (Word Jump-Ahead Mistake)
                 if (mistake_enabled and
+                    mistake_mode in ("words", "both") and
+                    idx - last_mistake_idx > 30 and
+                    (ch.isalnum() or ch == '_') and
+                    (idx == 0 or not (text[idx - 1].isalnum() or text[idx - 1] == '_'))):
+
+                    cur_end = idx
+                    while cur_end < total_chars and (text[cur_end].isalnum() or text[cur_end] == '_'):
+                        cur_end += 1
+                    cur_word = text[idx:cur_end]
+
+                    if len(cur_word) >= 3 and random.random() < (mistake_chance * 2.0):
+                        last_mistake_idx = idx + len(cur_word)
+                        line_end = text.find("\n", cur_end)
+                        if line_end == -1:
+                            line_end = total_chars
+                        line_rest = text[cur_end:line_end]
+                        words_ahead = [w for w in re.findall(r'[a-zA-Z0-9_]+', line_rest) if len(w) >= 2]
+                        if words_ahead:
+                            mistake_word = words_ahead[0]
+                        else:
+                            mistake_word = random.choice(["response", "await", "options", "items", "data", "fetch", "result", "payload"])
+
+                        telemetry_draft = {
+                            "index": human_idx,
+                            "total": total_chars,
+                            "char": ch,
+                            "line": current_line,
+                            "col": current_col,
+                            "is_mistake": True,
+                            "status": f"Word mistake: typed '{mistake_word}' -> Erasing..."
+                        }
+                        self._simulate_human_word_mistake(
+                            cur_word,
+                            mistake_word,
+                            tab_width=tab_width,
+                            progress_callback=progress_callback,
+                            telemetry_base=telemetry_draft
+                        )
+                        if (stop_event and stop_event.is_set()) or safety.is_emergency_stopped():
+                            return False
+
+                # Human mistake simulation (Character Typo)
+                elif (mistake_enabled and
+                    mistake_mode in ("chars", "both") and
                     idx - last_mistake_idx > 25 and
                     current_col > 3 and
                     ch not in ("\n", "\r", "\t", " ") and

@@ -303,7 +303,31 @@ class SettingsDialog(ctk.CTkToplevel):
 
         mistake_row = ctk.CTkFrame(c4, fg_color="transparent")
         mistake_row.pack(fill="x", padx=32, pady=(0, 6))
-        ctk.CTkLabel(mistake_row, text="Typo Frequency:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+
+        ctk.CTkLabel(mistake_row, text="Mistake Mode:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+        curr_mode = mistakes_cfg.get("mode", "both").lower()
+        mode_default = "Mixed (Both Words & Typos)"
+        if "word" in curr_mode:
+            mode_default = "Word Mistakes (Jump Ahead & Erase)"
+        elif "char" in curr_mode:
+            mode_default = "Character Typos (Adjacent Keys)"
+
+        self.opt_mistake_mode = ctk.CTkOptionMenu(
+            mistake_row,
+            values=[
+                "Mixed (Both Words & Typos)",
+                "Word Mistakes (Jump Ahead & Erase)",
+                "Character Typos (Adjacent Keys)"
+            ],
+            width=210,
+            height=26,
+            fg_color="#1e2230",
+            button_color="#2d3348"
+        )
+        self.opt_mistake_mode.set(mode_default)
+        self.opt_mistake_mode.pack(side="left", padx=(6, 16))
+
+        ctk.CTkLabel(mistake_row, text="Frequency:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
 
         current_chance = float(mistakes_cfg.get("chance", 0.02))
         freq_default = "Normal (~2%)"
@@ -317,13 +341,13 @@ class SettingsDialog(ctk.CTkToplevel):
         self.opt_mistake_freq = ctk.CTkOptionMenu(
             mistake_row,
             values=["Low (~1%)", "Normal (~2%)", "Frequent (~4%)", "High (~6%)"],
-            width=140,
+            width=130,
             height=26,
             fg_color="#1e2230",
             button_color="#2d3348"
         )
         self.opt_mistake_freq.set(freq_default)
-        self.opt_mistake_freq.pack(side="left", padx=8)
+        self.opt_mistake_freq.pack(side="left", padx=6)
 
         self.chk_smart_indent = ctk.CTkCheckBox(
             c4,
@@ -354,6 +378,11 @@ class SettingsDialog(ctk.CTkToplevel):
         self.ent_speed.delete(0, "end")
         self.ent_speed.insert(0, f"{val:.1f}")
 
+    def _set_countdown_value(self, val: int):
+        if hasattr(self, "ent_countdown"):
+            self.ent_countdown.delete(0, "end")
+            self.ent_countdown.insert(0, str(val))
+
     def _get_mistake_chance(self) -> float:
         """Derive typo probability from selected frequency option."""
         if not hasattr(self, "opt_mistake_freq"):
@@ -365,6 +394,17 @@ class SettingsDialog(ctk.CTkToplevel):
             "High (~6%)": 0.06,
         }
         return freq_map.get(self.opt_mistake_freq.get(), 0.02)
+
+    def _get_mistake_mode(self) -> str:
+        """Derive mistake simulation mode ('both', 'words', 'chars')."""
+        if not hasattr(self, "opt_mistake_mode"):
+            return "both"
+        val = self.opt_mistake_mode.get().lower()
+        if "word" in val:
+            return "words"
+        elif "char" in val:
+            return "chars"
+        return "both"
 
     # -------------------------------------------------------------------------
     # TAB 2: REST BREAKS
@@ -692,19 +732,31 @@ class SettingsDialog(ctk.CTkToplevel):
         ctk.CTkLabel(c1, text="Automation Startup & Safety", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8").pack(anchor="w", padx=12, pady=(10, 2))
 
         cd_row = ctk.CTkFrame(c1, fg_color="transparent")
-        cd_row.pack(fill="x", padx=12, pady=(4, 6))
+        cd_row.pack(fill="x", padx=12, pady=(4, 4))
 
         ctk.CTkLabel(cd_row, text="Startup Countdown:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
-        self.opt_countdown = ctk.CTkOptionMenu(
-            cd_row,
-            values=["3 seconds", "5 seconds", "2 seconds", "1 second", "No countdown"],
-            width=140,
-            height=26
-        )
+        self.ent_countdown = ctk.CTkEntry(cd_row, width=60)
         cd_sec = int(safety_cfg.get("countdown_seconds", 3))
-        cd_map_rev = {3: "3 seconds", 5: "5 seconds", 2: "2 seconds", 1: "1 second", 0: "No countdown"}
-        self.opt_countdown.set(cd_map_rev.get(cd_sec, "3 seconds"))
-        self.opt_countdown.pack(side="left", padx=(8, 10))
+        self.ent_countdown.insert(0, str(cd_sec))
+        self.ent_countdown.pack(side="left", padx=(8, 4))
+        ctk.CTkLabel(cd_row, text="seconds (0 = instant start)", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left", padx=(0, 10))
+
+        # Preset pills for rapid 1-click startup timer selection
+        cd_presets = ctk.CTkFrame(c1, fg_color="transparent")
+        cd_presets.pack(fill="x", padx=12, pady=(0, 8))
+        ctk.CTkLabel(cd_presets, text="Presets:", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left", padx=(0, 6))
+        for p_sec, p_label in [(0, "0s (Instant)"), (1, "1s"), (2, "2s"), (3, "3s"), (5, "5s"), (10, "10s")]:
+            btn = ctk.CTkButton(
+                cd_presets,
+                text=p_label,
+                width=52 if "Instant" not in p_label else 72,
+                height=22,
+                font=ctk.CTkFont(size=10),
+                fg_color="#1e2230",
+                hover_color="#2d3348",
+                command=lambda val=p_sec: self._set_countdown_value(val)
+            )
+            btn.pack(side="left", padx=2)
 
         self.chk_failsafe = ctk.CTkCheckBox(
             c1,
@@ -862,8 +914,14 @@ class SettingsDialog(ctk.CTkToplevel):
         else:
             m_profile = "curved"
 
-        cd_map = {"3 seconds": 3, "5 seconds": 5, "2 seconds": 2, "1 second": 1, "No countdown": 0}
-        countdown_secs = cd_map.get(self.opt_countdown.get(), 3)
+        try:
+            if hasattr(self, "ent_countdown"):
+                countdown_secs = max(0, int(self.ent_countdown.get().strip()))
+            else:
+                cd_map = {"3 seconds": 3, "5 seconds": 5, "2 seconds": 2, "1 second": 1, "No countdown": 0}
+                countdown_secs = cd_map.get(getattr(self, "opt_countdown", None) and self.opt_countdown.get(), 3)
+        except Exception:
+            countdown_secs = 3
         indent_spaces = int(self.opt_indent.get().split()[0])
 
         new_config = {
@@ -878,7 +936,8 @@ class SettingsDialog(ctk.CTkToplevel):
             },
             "mistakes": {
                 "enabled": bool(self.chk_mistakes.get()) if hasattr(self, "chk_mistakes") else True,
-                "chance": self._get_mistake_chance() if hasattr(self, "_get_mistake_chance") else 0.02
+                "chance": self._get_mistake_chance() if hasattr(self, "_get_mistake_chance") else 0.02,
+                "mode": self._get_mistake_mode() if hasattr(self, "_get_mistake_mode") else "both"
             },
             "random_pause": {
                 "enabled": bool(self.chk_rest_enabled.get()),
@@ -940,6 +999,8 @@ class SettingsDialog(ctk.CTkToplevel):
 
         if hasattr(self, "chk_mistakes"):
             self.chk_mistakes.select()
+        if hasattr(self, "opt_mistake_mode"):
+            self.opt_mistake_mode.set("Mixed (Both Words & Typos)")
         if hasattr(self, "opt_mistake_freq"):
             self.opt_mistake_freq.set("Normal (~2%)")
         if hasattr(self, "chk_smart_indent"):
@@ -975,7 +1036,12 @@ class SettingsDialog(ctk.CTkToplevel):
         self.ent_mouse_y.delete(0, "end")
         self.ent_mouse_y.insert(0, "450")
 
-        self.opt_countdown.set("3 seconds")
+        self._set_countdown_value(3)
+        if hasattr(self, "opt_countdown"):
+            try:
+                self.opt_countdown.set("3 seconds")
+            except Exception:
+                pass
         self.chk_failsafe.select()
         self.opt_indent.set("4 spaces")
         self.chk_chime.select()

@@ -662,6 +662,7 @@ class SequenceExecutor:
                 mistake_cfg = cfg.get("mistakes", {})
                 mistake_enabled = bool(action.get("mistake_enabled", mistake_cfg.get("enabled", True)))
                 mistake_chance = float(action.get("mistake_chance", mistake_cfg.get("chance", 0.02)))
+                mistake_mode = str(action.get("mistake_mode", mistake_cfg.get("mode", "both"))).lower()
                 smart_indent = bool(action.get("smart_indent", typing_cfg.get("smart_indent", True)))
 
                 success = keyboard_ctrl.type_text(
@@ -680,6 +681,7 @@ class SequenceExecutor:
                     smart_indent=smart_indent,
                     mistake_enabled=mistake_enabled,
                     mistake_chance=mistake_chance,
+                    mistake_mode=mistake_mode,
                     tab_width=action.get("tab_width"),
                     progress_callback=char_telemetry_cb,
                     pause_event=self._pause_event,
