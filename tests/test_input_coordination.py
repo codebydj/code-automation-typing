@@ -359,6 +359,52 @@ class TestInputCoordination(unittest.TestCase):
         self.assertTrue(executor.stop())
         self.assertTrue(executor.wait_for_idle(timeout=2.0))
 
+    def test_simulate_human_mistake_erases_and_recovers(self):
+        """Verify mistake simulation types adjacent char, pauses, backspaces, and pauses before real char."""
+        typed_chars = []
+        pressed_keys = []
+        sleep_durations = []
+
+        with patch.object(keyboard_ctrl, "type_character", side_effect=lambda ch, **kw: typed_chars.append(ch) or True), \
+             patch("pyautogui.press", side_effect=lambda key, **kw: pressed_keys.append(key)), \
+             patch("automation.safety.safety.interruptible_sleep", side_effect=lambda s: sleep_durations.append(s) or True):
+
+            success = keyboard_ctrl._simulate_human_mistake("e")
+            self.assertTrue(success)
+
+        # Verified wrong character typed
+        self.assertGreaterEqual(len(typed_chars), 1)
+        # Verified Backspace was pressed equal times to erase the mistake chars
+        self.assertEqual(pressed_keys.count("backspace"), len(typed_chars))
+        # Verified pauses occurred (reaction delay, erasing delay, recovery delay)
+        self.assertGreaterEqual(len(sleep_durations), 3)
+
+    def test_clear_auto_indent_safely_removes_spaces_only(self):
+        """Verify auto-indent clears spaces when detected, but never touches line breaks or col 0."""
+        # Case 1: Editor auto-inserted 4 spaces on new line -> safe backspace
+        with patch("pyperclip.copy"), \
+             patch("pyperclip.paste", return_value="    "), \
+             patch("pyautogui.hotkey"), \
+             patch("pyautogui.press") as mock_press:
+            keyboard_ctrl._clear_current_line_auto_indent()
+            mock_press.assert_called_once_with("backspace")
+
+        # Case 2: Cursor is at column 0 (nothing selected) -> DO NOT backspace, press right
+        with patch("pyperclip.copy"), \
+             patch("pyperclip.paste", return_value=""), \
+             patch("pyautogui.hotkey"), \
+             patch("pyautogui.press") as mock_press:
+            keyboard_ctrl._clear_current_line_auto_indent()
+            mock_press.assert_called_once_with("right")
+
+        # Case 3: Selection crossed newline boundary -> DO NOT backspace, press right
+        with patch("pyperclip.copy"), \
+             patch("pyperclip.paste", return_value="<div>\n    "), \
+             patch("pyautogui.hotkey"), \
+             patch("pyautogui.press") as mock_press:
+            keyboard_ctrl._clear_current_line_auto_indent()
+            mock_press.assert_called_once_with("right")
+
 
 if __name__ == "__main__":
     unittest.main()

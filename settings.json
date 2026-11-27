@@ -6,12 +6,16 @@
         "punct_delay": 0.15,
         "newline_delay": 0.25,
         "base_delay": 0.6666666666666666,
-        "smart_indent": false
+        "smart_indent": true
+    },
+    "mistakes": {
+        "enabled": true,
+        "chance": 0.04
     },
     "random_pause": {
         "enabled": true,
-        "work_min_minutes": 20.0,
-        "work_max_minutes": 25.0,
+        "work_min_minutes": 55.0,
+        "work_max_minutes": 60.0,
         "break_min_minutes": 3.0,
         "break_max_minutes": 5.0,
         "min_interval_lines": 15,

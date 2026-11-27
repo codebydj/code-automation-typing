@@ -277,6 +277,66 @@ class SettingsDialog(ctk.CTkToplevel):
         self.ent_newline.pack(side="left", padx=(4, 4))
         ctk.CTkLabel(delays_row, text="ms", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
 
+        # Human Mistakes & Smart Indent Card
+        c4 = ctk.CTkFrame(tab, fg_color="#13141c", corner_radius=8, border_width=1, border_color="#272a38")
+        c4.pack(fill="x", padx=10, pady=6)
+
+        ctk.CTkLabel(
+            c4,
+            text="Human Mistake Simulation & Alignment Control",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color="#38bdf8"
+        ).pack(anchor="w", padx=12, pady=(10, 2))
+
+        mistakes_cfg = self.config_data.get("mistakes", {})
+        self.chk_mistakes = ctk.CTkCheckBox(
+            c4,
+            text="Simulate realistic human typos (mistypes adjacent key, pauses, backspaces one-by-one)",
+            font=ctk.CTkFont(size=11),
+            text_color="#f8fafc"
+        )
+        if mistakes_cfg.get("enabled", True):
+            self.chk_mistakes.select()
+        else:
+            self.chk_mistakes.deselect()
+        self.chk_mistakes.pack(anchor="w", padx=12, pady=(4, 4))
+
+        mistake_row = ctk.CTkFrame(c4, fg_color="transparent")
+        mistake_row.pack(fill="x", padx=32, pady=(0, 6))
+        ctk.CTkLabel(mistake_row, text="Typo Frequency:", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+
+        current_chance = float(mistakes_cfg.get("chance", 0.02))
+        freq_default = "Normal (~2%)"
+        if current_chance <= 0.015:
+            freq_default = "Low (~1%)"
+        elif current_chance >= 0.05:
+            freq_default = "High (~6%)"
+        elif current_chance >= 0.03:
+            freq_default = "Frequent (~4%)"
+
+        self.opt_mistake_freq = ctk.CTkOptionMenu(
+            mistake_row,
+            values=["Low (~1%)", "Normal (~2%)", "Frequent (~4%)", "High (~6%)"],
+            width=140,
+            height=26,
+            fg_color="#1e2230",
+            button_color="#2d3348"
+        )
+        self.opt_mistake_freq.set(freq_default)
+        self.opt_mistake_freq.pack(side="left", padx=8)
+
+        self.chk_smart_indent = ctk.CTkCheckBox(
+            c4,
+            text="Smart Auto-Indent Compensation (Prevents HTML/CSS staircase drift in auto-indenting editors)",
+            font=ctk.CTkFont(size=11),
+            text_color="#f8fafc"
+        )
+        if typing_cfg.get("smart_indent", True):
+            self.chk_smart_indent.select()
+        else:
+            self.chk_smart_indent.deselect()
+        self.chk_smart_indent.pack(anchor="w", padx=12, pady=(2, 10))
+
     def _on_slider_speed_change(self, val):
         self.ent_speed.delete(0, "end")
         self.ent_speed.insert(0, f"{float(val):.1f}")
@@ -293,6 +353,18 @@ class SettingsDialog(ctk.CTkToplevel):
         self.slider_speed.set(val)
         self.ent_speed.delete(0, "end")
         self.ent_speed.insert(0, f"{val:.1f}")
+
+    def _get_mistake_chance(self) -> float:
+        """Derive typo probability from selected frequency option."""
+        if not hasattr(self, "opt_mistake_freq"):
+            return 0.02
+        freq_map = {
+            "Low (~1%)": 0.01,
+            "Normal (~2%)": 0.02,
+            "Frequent (~4%)": 0.04,
+            "High (~6%)": 0.06,
+        }
+        return freq_map.get(self.opt_mistake_freq.get(), 0.02)
 
     # -------------------------------------------------------------------------
     # TAB 2: REST BREAKS
@@ -802,7 +874,11 @@ class SettingsDialog(ctk.CTkToplevel):
                 "punct_delay": punct_ms / 1000.0,
                 "newline_delay": newline_ms / 1000.0,
                 "base_delay": 1.0 / speed_val,
-                "smart_indent": False
+                "smart_indent": bool(self.chk_smart_indent.get()) if hasattr(self, "chk_smart_indent") else True
+            },
+            "mistakes": {
+                "enabled": bool(self.chk_mistakes.get()) if hasattr(self, "chk_mistakes") else True,
+                "chance": self._get_mistake_chance() if hasattr(self, "_get_mistake_chance") else 0.02
             },
             "random_pause": {
                 "enabled": bool(self.chk_rest_enabled.get()),
@@ -861,6 +937,13 @@ class SettingsDialog(ctk.CTkToplevel):
         self.ent_punct.insert(0, "150")
         self.ent_newline.delete(0, "end")
         self.ent_newline.insert(0, "250")
+
+        if hasattr(self, "chk_mistakes"):
+            self.chk_mistakes.select()
+        if hasattr(self, "opt_mistake_freq"):
+            self.opt_mistake_freq.set("Normal (~2%)")
+        if hasattr(self, "chk_smart_indent"):
+            self.chk_smart_indent.select()
 
         self.chk_rest_enabled.select()
         if hasattr(self, "ent_work_min_m"):

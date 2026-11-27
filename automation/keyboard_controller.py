@@ -48,6 +48,36 @@ class KeyboardController:
         "esc": ("esc",),
     }
 
+    # Physical QWERTY keyboard adjacency map for authentic human typos
+    QWERTY_ADJACENT = {
+        'a': ['s', 'q', 'z', 'w'], 'b': ['v', 'g', 'h', 'n'], 'c': ['x', 'd', 'f', 'v'],
+        'd': ['s', 'e', 'r', 'f', 'c', 'x'], 'e': ['w', 's', 'd', 'r', '3', '4'],
+        'f': ['d', 'r', 't', 'g', 'v', 'c'], 'g': ['f', 't', 'y', 'h', 'b', 'v'],
+        'h': ['g', 'y', 'u', 'j', 'n', 'b'], 'i': ['u', 'j', 'k', 'o', '8', '9'],
+        'j': ['h', 'u', 'i', 'k', 'm', 'n'], 'k': ['j', 'i', 'o', 'l', ',', 'm'],
+        'l': ['k', 'o', 'p', ';', '.'], 'm': ['n', 'j', 'k', ','],
+        'n': ['b', 'h', 'j', 'm'], 'o': ['i', 'k', 'l', 'p', '9', '0'],
+        'p': ['o', 'l', '[', '-', '0'], 'q': ['1', '2', 'w', 'a'],
+        'r': ['e', 'd', 'f', 't', '4', '5'], 's': ['a', 'w', 'e', 'd', 'x', 'z'],
+        't': ['r', 'f', 'g', 'y', '5', '6'], 'u': ['y', 'h', 'j', 'i', '7', '8'],
+        'v': ['c', 'f', 'g', 'b'], 'w': ['q', 'a', 's', 'e', '2', '3'],
+        'x': ['z', 's', 'd', 'c'], 'y': ['t', 'g', 'h', 'u', '6', '7'],
+        'z': ['a', 's', 'x'],
+        '1': ['2', 'q'], '2': ['1', '3', 'w', 'q'], '3': ['2', '4', 'e', 'w'],
+        '4': ['3', '5', 'r', 'e'], '5': ['4', '6', 't', 'r'], '6': ['5', '7', 'y', 't'],
+        '7': ['6', '8', 'u', 'y'], '8': ['7', '9', 'i', 'u'], '9': ['8', '0', 'o', 'i'],
+        '0': ['9', '-', 'p', 'o'],
+        '[': ['p', ']', '{', '='], ']': ['[', '\\', '}', '='],
+        '{': ['[', '}', '(', 'p'], '}': [']', '{', ')', 'o'],
+        '(': [')', '{', '*', '9'], ')': ['(', '}', '_', '0'],
+        ':': [';', '"', 'l'], ';': [':', '\'', 'l', 'p'],
+        '\'': ['"', ';', ']', '/'], '"': ['\'', ':', '}', '?'],
+        '=': ['-', '+', '0', '['], '+': ['=', '_'],
+        '-': ['=', '0', '_', 'p'], '_': ['-', '+'],
+        '<': ['>', ',', ';'], '>': ['<', '.', ':'],
+        '/': ['.', ';', '\'', '?'], '?': ['/', ':', '"']
+    }
+
     def __init__(self):
         self._is_typing = False
         self.last_char_index = 0
@@ -135,11 +165,72 @@ class KeyboardController:
 
     def _clear_current_line_auto_indent(self) -> bool:
         """
-        Preserve exact source code formatting.
-        Destructive backspacing, text selection, and clipboard hacks are disabled
-        to prevent combined line errors, staircase alignment drift, and dropped characters.
+        Safely remove IDE-inserted auto-indentation on newly created lines without selecting
+        or deleting prior lines or line breaks.
         """
-        return True
+        try:
+            marker = f"__dp_indent_{time.monotonic_ns()}__"
+            pyperclip.copy(marker)
+            pyautogui.hotkey("shift", "home")
+            pyautogui.hotkey("ctrl", "c")
+            selected = pyperclip.paste()
+            # ONLY delete if non-empty, contains NO newlines, and is ALL spaces/tabs
+            if selected != marker and selected and "\n" not in selected and "\r" not in selected and all(char in " \t" for char in selected):
+                pyautogui.press("backspace")
+            else:
+                # If nothing was selected (already at col 0) or selection crossed line, deselect safely
+                pyautogui.press("right")
+            return True
+        except Exception as e:
+            logger.warning("KEYBOARD", f"Auto-indent compensation check error: {e}")
+            return False
+
+    def _simulate_human_mistake(self, ch: str, tab_width: Optional[int] = None) -> bool:
+        """
+        Simulate an authentic human typo, reaction delay, and one-by-one Backspace correction.
+        """
+        try:
+            # 1. Determine realistic wrong character(s)
+            ch_lower = ch.lower()
+            adjacent = self.QWERTY_ADJACENT.get(ch_lower)
+            if adjacent:
+                wrong_char = random.choice(adjacent)
+            else:
+                wrong_char = random.choice("abcdefghijklmnopqrstuvwxyz")
+
+            if ch.isupper() and wrong_char.isalpha():
+                wrong_char = wrong_char.upper()
+
+            # Sometimes human fat-fingers 2 characters (20% chance)
+            wrong_seq = [wrong_char]
+            if random.random() < 0.20:
+                second_adj = self.QWERTY_ADJACENT.get(wrong_char.lower(), ['e'])
+                second_char = random.choice(second_adj)
+                if ch.isupper() and second_char.isalpha():
+                    second_char = second_char.upper()
+                wrong_seq.append(second_char)
+
+            logger.action("KEYBOARD", f"Simulating human typo: accidentally typed '{''.join(wrong_seq)}' instead of '{ch}'")
+
+            # 2. Type wrong character(s)
+            for wc in wrong_seq:
+                self.type_character(wc, tab_width=tab_width)
+                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+
+            # 3. Natural human reaction pause (0.16s - 0.36s: realizing mistake)
+            safety.interruptible_sleep(random.uniform(0.16, 0.36))
+
+            # 4. Erase mistake characters one by one with Backspace
+            for _ in wrong_seq:
+                pyautogui.press("backspace")
+                safety.interruptible_sleep(random.uniform(0.09, 0.18))
+
+            # 5. Brief pause before typing the correct character (0.10s - 0.22s)
+            safety.interruptible_sleep(random.uniform(0.10, 0.22))
+            return True
+        except Exception as e:
+            logger.warning("KEYBOARD", f"Mistake simulation error: {e}")
+            return False
 
     @serialized_input
     def type_text(
@@ -160,6 +251,8 @@ class KeyboardController:
         start_index: int = 0,
         cursor_movement_on_newline: bool = False,
         smart_indent: bool = False,
+        mistake_enabled: bool = False,
+        mistake_chance: float = 0.02,
         progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
         pause_event: Optional[threading.Event] = None,
         stop_event: Optional[threading.Event] = None,
@@ -216,6 +309,7 @@ class KeyboardController:
         )
 
         try:
+            last_mistake_idx = -50
             for idx in range(start_index, total_chars):
                 ch = text[idx]
                 human_idx = idx + 1
@@ -244,6 +338,30 @@ class KeyboardController:
                     next_char_deadline = time.monotonic()
                     logger.info("KEYBOARD", f"Typing resumed from char {human_idx}/{total_chars}.")
 
+                # Human mistake simulation: random typo and one-by-one backspace correction
+                if (mistake_enabled and
+                    idx - last_mistake_idx > 25 and
+                    current_col > 3 and
+                    ch not in ("\n", "\r", "\t", " ") and
+                    random.random() < mistake_chance):
+                    last_mistake_idx = idx
+                    if progress_callback:
+                        try:
+                            progress_callback({
+                                "index": human_idx,
+                                "total": total_chars,
+                                "char": ch,
+                                "line": current_line,
+                                "col": current_col,
+                                "is_mistake": True,
+                                "status": "Typo -> Erasing one-by-one..."
+                            })
+                        except Exception:
+                            pass
+                    self._simulate_human_mistake(ch, tab_width=tab_width)
+                    if (stop_event and stop_event.is_set()) or safety.is_emergency_stopped():
+                        return False
+
                 # Emit actual keystroke event
                 if use_numpad:
                     success = self.type_character(ch, tab_width=tab_width, use_numpad=True)
@@ -258,6 +376,8 @@ class KeyboardController:
                 if ch == "\n":
                     current_line += 1
                     current_col = 1
+                    if smart_indent:
+                        self._clear_current_line_auto_indent()
 
                     # Trigger line-interval mouse interaction if configured
                     if line_mouse_callback:

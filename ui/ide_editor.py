@@ -550,6 +550,9 @@ class IDECodeEditor(ctk.CTkFrame):
         self._setup_syntax_tags()
 
         # Bind events
+        self.text_widget.bind("<<Paste>>", self._handle_paste)
+        self.text_widget.bind("<Control-v>", self._handle_paste)
+        self.text_widget.bind("<Control-V>", self._handle_paste)
         self.text_widget.bind("<KeyRelease>", self._on_text_modified)
         self.text_widget.bind("<ButtonRelease>", self._on_cursor_moved)
         self.text_widget.bind("<Tab>", self._handle_tab)
@@ -690,19 +693,50 @@ class IDECodeEditor(ctk.CTkFrame):
         if self.on_code_changed:
             self.on_code_changed(self.get_code())
 
+    def _handle_paste(self, event=None):
+        """Handle paste smoothly without blocking UI."""
+        try:
+            text = self.clipboard_get()
+            if text:
+                try:
+                    self.text_widget.delete("sel.first", "sel.last")
+                except tk.TclError:
+                    pass
+                self.text_widget.insert(tk.INSERT, text)
+                self.gutter.redraw()
+                self._update_cursor_labels()
+                if getattr(self, "_highlight_job", None) is not None:
+                    try:
+                        self.after_cancel(self._highlight_job)
+                    except Exception:
+                        pass
+                self._highlight_job = self.after(50, self.apply_syntax_highlighting)
+                if getattr(self, "_notify_job", None) is not None:
+                    try:
+                        self.after_cancel(self._notify_job)
+                    except Exception:
+                        pass
+                self._notify_job = self.after(100, self._emit_code_changed)
+                return "break"
+        except Exception:
+            pass
+        return None
+
     def _on_cursor_moved(self, event=None):
         self._update_cursor_labels()
 
     def _update_cursor_labels(self):
-        """Immediately update cursor position and statistics labels."""
+        """Immediately update cursor position and statistics labels with O(1) performance."""
         try:
             cursor_pos = self.text_widget.index(tk.INSERT)
             line, col = cursor_pos.split(".")
-            code = self.get_code()
-            chars = len(code)
-            lines = code.count("\n") + 1
             if hasattr(self, "lbl_pos"):
                 self.lbl_pos.configure(text=f"Ln {line}, Col {int(col) + 1}")
+        except Exception:
+            pass
+
+    def _update_stats_label(self, chars: int, lines: int):
+        try:
             if hasattr(self, "lbl_stats"):
                 self.lbl_stats.configure(text=f"{chars} chars • {lines} lines")
         except Exception:
@@ -744,6 +778,7 @@ class IDECodeEditor(ctk.CTkFrame):
 
         if hasattr(self, "lbl_est_time"):
             self.lbl_est_time.configure(text=f"⏱ Est. Time: {time_str}")
+        self._update_stats_label(len(code), code.count("\n") + 1)
 
         if show_dialog:
             try:
@@ -826,7 +861,7 @@ class IDECodeEditor(ctk.CTkFrame):
             self.set_code(SAMPLE_TEMPLATES[choice], f"sample_{choice.lower().replace(' ', '_')}.py", choice)
 
     def apply_syntax_highlighting(self):
-        """Apply syntax highlighting tags using pygments if available."""
+        """Apply syntax highlighting tags efficiently using batched tag ranges and Python position tracking."""
         if not HAS_PYGMENTS:
             return
 
@@ -840,11 +875,19 @@ class IDECodeEditor(ctk.CTkFrame):
                     "token_comment", "token_number", "token_operator", "token_builtin"]:
             self.text_widget.tag_remove(tag, "1.0", "end")
 
+        if not code:
+            return
+
+        # Cap highlighting for huge files (over 300,000 chars) to prevent freezing
+        code_to_highlight = code if len(code) <= 300000 else code[:300000]
+
         try:
-            tokens = list(pygments.lex(code, lexer))
-            index = "1.0"
+            tokens = list(pygments.lex(code_to_highlight, lexer))
+            tag_ranges = {}
+            line = 1
+            col = 0
             for ttype, value in tokens:
-                end_index = self.text_widget.index(f"{index}+{len(value)}c")
+                val_len = len(value)
                 tag_name = None
                 if ttype in Token.Keyword:
                     tag_name = "token_keyword"
@@ -863,9 +906,30 @@ class IDECodeEditor(ctk.CTkFrame):
                 elif ttype in Token.Operator:
                     tag_name = "token_operator"
 
+                # Calculate line and column advancement in Python directly for lightning speed
+                nl_count = value.count("\n")
+                if nl_count > 0:
+                    end_line = line + nl_count
+                    last_nl = value.rfind("\n")
+                    end_col = val_len - last_nl - 1
+                else:
+                    end_line = line
+                    end_col = col + val_len
+
+                start_idx = f"{line}.{col}"
+                end_idx = f"{end_line}.{end_col}"
+
                 if tag_name:
-                    self.text_widget.tag_add(tag_name, index, end_index)
-                index = end_index
+                    tag_ranges.setdefault(tag_name, []).extend([start_idx, end_idx])
+
+                line = end_line
+                col = end_col
+
+            # Batch tag_add in chunks of 1000 pairs (2000 indices) to avoid Tkinter arg limits
+            for tag, ranges in tag_ranges.items():
+                chunk_size = 2000
+                for i in range(0, len(ranges), chunk_size):
+                    self.text_widget.tag_add(tag, *ranges[i:i + chunk_size])
         except Exception:
             pass
 

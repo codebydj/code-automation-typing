@@ -568,7 +568,13 @@ class DeskPilotApp(ctk.CTk):
                 el_str = f"{el_h:02d}:{el_m:02d}:{el_s:02d}"
 
                 cat = tel.get("category", "")
-                self._ui_actions.put(lambda: self._update_live_telemetry(ln, idx, tot, pct, rem_str, el_str, ch, col, cat))
+                if tel.get("is_mistake"):
+                    self._ui_actions.put(lambda: self.lbl_sb_status.configure(
+                        text=f"● Typo -> Erasing one-by-one...",
+                        text_color="#f59e0b"
+                    ))
+                else:
+                    self._ui_actions.put(lambda: self._update_live_telemetry(ln, idx, tot, pct, rem_str, el_str, ch, col, cat))
 
         def on_action_start(idx, action):
             pass
@@ -734,6 +740,11 @@ class DeskPilotApp(ctk.CTk):
         m_min_l = int(line_mouse_cfg.get("min_lines", 2))
         m_max_l = int(line_mouse_cfg.get("max_lines", 5))
 
+        mistake_cfg = self.config_data.get("mistakes", {})
+        m_sim_enabled = bool(mistake_cfg.get("enabled", True))
+        m_sim_chance = float(mistake_cfg.get("chance", 0.02))
+        smart_indent_enabled = bool(self.config_data.get("typing", {}).get("smart_indent", True))
+
         tasks.append({
             "type": "type_code",
             "text": code,
@@ -757,7 +768,9 @@ class DeskPilotApp(ctk.CTk):
             "random_pause_max_lines": rp_max_l,
             "random_pause_min_seconds": rp_min_s,
             "random_pause_max_seconds": rp_max_s,
-            "smart_indent": False,
+            "smart_indent": smart_indent_enabled,
+            "mistake_enabled": m_sim_enabled,
+            "mistake_chance": m_sim_chance,
             "target_window": target_app,
             "description": f"Type code ({'Difficulty-Based' if is_difficulty else 'Fixed CPS'} at {speed_cps:.1f} CPS, {len(code)} chars)"
         })

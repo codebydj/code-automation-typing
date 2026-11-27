@@ -317,6 +317,54 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         self.assertNotIn("wait", task_types, "No unnecessary wait task before typing starts.")
         self.assertIn("type_code", task_types, "Only clean direct type_code task is queued.")
 
+    def test_settings_dialog_mistake_and_smart_indent_save_and_reset(self):
+        """Verify mistake options and smart_indent persist to config on save and reset properly."""
+        if not self.root:
+            self.skipTest("Tkinter GUI not available in this environment.")
+
+        saved_cfg = None
+        def on_save(cfg):
+            nonlocal saved_cfg
+            saved_cfg = cfg
+
+        dlg = SettingsDialog(self.root, on_save_callback=on_save)
+        self.root.update()
+
+        # Configure mistake settings
+        dlg.chk_mistakes.select()
+        dlg.opt_mistake_freq.set("Frequent (~4%)")
+        dlg.chk_smart_indent.select()
+
+        # Save settings
+        dlg._handle_save()
+        self.root.update()
+
+        self.assertIsNotNone(saved_cfg)
+        typing_cfg = saved_cfg.get("typing", {})
+        mistakes_cfg = saved_cfg.get("mistakes", {})
+
+        self.assertTrue(typing_cfg.get("smart_indent"))
+        self.assertTrue(mistakes_cfg.get("enabled"))
+        self.assertAlmostEqual(mistakes_cfg.get("chance"), 0.04)
+
+    def test_syntax_highlighting_performance_on_large_file(self):
+        """Verify syntax highlighting on a 2,000-line document runs quickly without UI hang."""
+        if not self.root:
+            self.skipTest("Tkinter GUI not available in this environment.")
+
+        import time
+        editor = IDECodeEditor(self.root)
+        large_code = ("<div>\n    <p class='content'>DeskPilot performance test line</p>\n</div>\n") * 600 # 1800 lines
+        editor.set_code(large_code)
+
+        t0 = time.perf_counter()
+        editor.apply_syntax_highlighting()
+        elapsed = time.perf_counter() - t0
+
+        editor.destroy()
+        # Highlighting 1800 lines with pure Python line index calculation must finish in < 0.6 seconds
+        self.assertLess(elapsed, 0.6, f"Highlighting took {elapsed:.3f}s, exceeding fast performance threshold.")
+
 
 if __name__ == "__main__":
     unittest.main()

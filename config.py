@@ -33,7 +33,13 @@ DEFAULT_CONFIG = {
         "punct_delay": 0.150,         # Pause after punctuation (comma, semicolon, period) in variable mode
         "newline_delay": 0.250,       # Pause at line endings in variable mode
         "base_delay": 0.333,          # Average delay between characters in seconds (~3 chars/sec)
-        "smart_indent": False,        # Keep exact source code indentation; no destructive backspacing
+        "smart_indent": True,         # Auto-indent compensation for IDEs; prevents staircase alignment
+    },
+
+    # Human Typing Mistakes Simulation (Realistic typos and one-by-one Backspace correction)
+    "mistakes": {
+        "enabled": True,              # Enable natural human typo simulation
+        "chance": 0.02,               # Typo probability per character (~2%, ~1 mistake per 50 chars)
     },
 
     # Random Rest Breaks (e.g. Work 20–25 minutes, then take a custom 3–5 minute human break with auto-resume)

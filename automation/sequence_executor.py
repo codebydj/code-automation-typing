@@ -659,6 +659,11 @@ class SequenceExecutor:
                     use_diff = bool(raw_diff)
                 else:
                     use_diff = not (timing_mode == "fixed" or exact_speed)
+                mistake_cfg = cfg.get("mistakes", {})
+                mistake_enabled = bool(action.get("mistake_enabled", mistake_cfg.get("enabled", True)))
+                mistake_chance = float(action.get("mistake_chance", mistake_cfg.get("chance", 0.02)))
+                smart_indent = bool(action.get("smart_indent", typing_cfg.get("smart_indent", True)))
+
                 success = keyboard_ctrl.type_text(
                     text=text,
                     speed_cps=round(1.0 / max(0.001, speed), 2),
@@ -672,7 +677,9 @@ class SequenceExecutor:
                     line_mouse_callback=line_mouse_cb,
                     rest_pause_callback=rest_pause_cb,
                     start_index=start_idx,
-                    smart_indent=bool(action.get("smart_indent", typing_cfg.get("smart_indent", False))),
+                    smart_indent=smart_indent,
+                    mistake_enabled=mistake_enabled,
+                    mistake_chance=mistake_chance,
                     tab_width=action.get("tab_width"),
                     progress_callback=char_telemetry_cb,
                     pause_event=self._pause_event,
