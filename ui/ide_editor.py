@@ -10,6 +10,7 @@ from tkinter import ttk, filedialog, messagebox
 from typing import Optional, Callable, Dict, Any
 import customtkinter as ctk
 from config import load_config, save_config
+from ui.icons import get_icon, get_lang_badge_icon
 
 try:
     import pygments
@@ -181,12 +182,22 @@ class IDECodeEditor(ctk.CTkFrame):
     Center IDE panel providing professional code editing, syntax coloring,
     line numbering, and target application focus controls.
     """
-    def __init__(self, master, on_code_changed: Optional[Callable[[str], None]] = None, **kwargs):
-        super().__init__(master, fg_color="#0d0e14", corner_radius=10, border_width=1, border_color="#1e2035", **kwargs)
+    def __init__(
+        self,
+        master,
+        on_code_changed: Optional[Callable[[str], None]] = None,
+        on_new_tab: Optional[Callable[[], None]] = None,
+        on_toggle_expand: Optional[Callable[[], None]] = None,
+        **kwargs
+    ):
+        super().__init__(master, fg_color="#0d0e17", corner_radius=12, border_width=1, border_color="#232642", **kwargs)
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
         self.on_code_changed = on_code_changed
+        self.on_new_tab = on_new_tab
+        self.on_toggle_expand = on_toggle_expand
+        self._tk_root = self.winfo_toplevel()
         self.current_filename = "untitled.py"
         self.current_language = "Python"
         self._target_app = "VS Code"
@@ -213,64 +224,155 @@ class IDECodeEditor(ctk.CTkFrame):
         # Load initial sample
         self.set_code(SAMPLE_TEMPLATES["Python"], "main.py", "Python")
 
+
+    def _icon(self, name: str, color: str = "#c4c9e0", size: int = 14):
+        return get_icon(name, color, size, master=self._tk_root)
+
+    def _lang_icon(self, language: str, size: int = 14):
+        return get_lang_badge_icon(language, size, master=self._tk_root)
+
     def _create_editor_header(self):
-        """Top tab strip of the editor with language and templates."""
-        hdr = ctk.CTkFrame(self, fg_color="#0f1020", height=36, corner_radius=8)
+        """Top tab strip of the editor matching the violet studio header."""
+        hdr = ctk.CTkFrame(
+            self,
+            fg_color="#111322",
+            height=40,
+            corner_radius=8,
+            border_width=1,
+            border_color="#1e2238"
+        )
         hdr.grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 2))
         hdr.grid_columnconfigure(1, weight=1)
 
-        # Tab badge
+        # Left side: Active file tab pill + '+' new tab button
+        l_box = ctk.CTkFrame(hdr, fg_color="transparent")
+        l_box.grid(row=0, column=0, sticky="w", padx=6, pady=4)
+
         self.lbl_tab = ctk.CTkLabel(
-            hdr,
-            text="📄 untitled.py",
+            l_box,
+            text=f" {self.current_filename}",
+            image=self._icon("code_file", "#a78bfa", 13),
+            compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            text_color="#a78bfa",
-            fg_color="#161825",
-            corner_radius=6,
-            width=150,
-            padx=8,
-            pady=2
+            text_color="#f1f5f9",
+            fg_color="#1a1d35",
+            corner_radius=7,
+            padx=10,
+            pady=4
         )
-        self.lbl_tab.grid(row=0, column=0, sticky="w", padx=6, pady=2)
+        self.lbl_tab.pack(side="left", padx=(0, 4))
 
-        # Right side: Language picker and Template loader
+        self.btn_new_tab = ctk.CTkButton(
+            l_box,
+            text="+",
+            width=26,
+            height=26,
+            corner_radius=6,
+            fg_color="#161825",
+            hover_color="#232642",
+            text_color="#94a3b8",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            cursor="hand2",
+            command=self._handle_new_tab_click
+        )
+        self.btn_new_tab.pack(side="left", padx=2)
+
+        # Right side: Language picker, Template loader, Copy & Expand icons
         r_box = ctk.CTkFrame(hdr, fg_color="transparent")
-        r_box.grid(row=0, column=2, sticky="e", padx=6, pady=2)
+        r_box.grid(row=0, column=2, sticky="e", padx=6, pady=4)
 
-        ctk.CTkLabel(r_box, text="Syntax:", font=ctk.CTkFont(size=11), text_color="#9ca3af").pack(side="left", padx=(0, 3))
         self.opt_lang = ctk.CTkOptionMenu(
             r_box,
             values=["Python", "JavaScript", "HTML", "CSS", "SQL", "Plain Text"],
-            width=100,
+            width=92,
             height=24,
+            fg_color="#161825",
+            button_color="#232642",
+            button_hover_color="#31355b",
+            text_color="#cbd5e1",
+            font=ctk.CTkFont(size=11),
             command=self._on_language_change
         )
         self.opt_lang.set("Python")
-        self.opt_lang.pack(side="left", padx=3)
+        self.opt_lang.pack(side="left", padx=2)
 
-        ctk.CTkLabel(r_box, text="Template:", font=ctk.CTkFont(size=11), text_color="#9ca3af").pack(side="left", padx=(6, 3))
         self.opt_template = ctk.CTkOptionMenu(
             r_box,
             values=list(SAMPLE_TEMPLATES.keys()),
-            width=105,
+            width=96,
             height=24,
+            fg_color="#161825",
+            button_color="#232642",
+            button_hover_color="#31355b",
+            text_color="#cbd5e1",
+            font=ctk.CTkFont(size=11),
             command=self._on_template_select
         )
         self.opt_template.set("Python")
-        self.opt_template.pack(side="left", padx=3)
+        self.opt_template.pack(side="left", padx=2)
 
-        ctk.CTkLabel(r_box, text="Indent:", font=ctk.CTkFont(size=11), text_color="#9ca3af").pack(
-            side="left", padx=(6, 3)
-        )
         self.opt_indent_width = ctk.CTkOptionMenu(
             r_box,
             values=["2", "4", "8"],
-            width=58,
+            width=48,
             height=24,
+            fg_color="#161825",
+            button_color="#232642",
+            button_hover_color="#31355b",
+            text_color="#cbd5e1",
+            font=ctk.CTkFont(size=11),
             command=self._on_indent_width_change
         )
         self.opt_indent_width.set(str(self.indent_width))
-        self.opt_indent_width.pack(side="left", padx=3)
+        self.opt_indent_width.pack(side="left", padx=2)
+
+        self.btn_copy_code = ctk.CTkButton(
+            r_box,
+            text="",
+            image=self._icon("copy", "#94a3b8", 13),
+            width=28,
+            height=24,
+            corner_radius=6,
+            fg_color="#161825",
+            hover_color="#232642",
+            cursor="hand2",
+            command=self._copy_editor_code
+        )
+        self.btn_copy_code.pack(side="left", padx=(6, 2))
+
+        self.btn_expand_editor = ctk.CTkButton(
+            r_box,
+            text="",
+            image=self._icon("expand", "#94a3b8", 13),
+            width=28,
+            height=24,
+            corner_radius=6,
+            fg_color="#161825",
+            hover_color="#232642",
+            cursor="hand2",
+            command=self._handle_toggle_expand_click
+        )
+        self.btn_expand_editor.pack(side="left", padx=2)
+
+    def _handle_new_tab_click(self):
+        if self.on_new_tab:
+            self.on_new_tab()
+        else:
+            self.set_code("", "untitled.py", "Python")
+
+    def _handle_toggle_expand_click(self):
+        if self.on_toggle_expand:
+            self.on_toggle_expand()
+
+    def _copy_editor_code(self):
+        try:
+            code = self.get_code()
+            self.clipboard_clear()
+            self.clipboard_append(code)
+            self.btn_copy_code.configure(fg_color="#065f46")
+            self.after(900, lambda: self.btn_copy_code.configure(fg_color="#161825") if self.winfo_exists() else None)
+        except Exception:
+            pass
 
     def _create_target_config_bar(self):
         """Target application confirmation bar with countdown & focus settings."""
@@ -596,25 +698,35 @@ class IDECodeEditor(ctk.CTkFrame):
         self.text_widget.tag_raise("typing_cursor")
 
     def _create_editor_footer(self):
-        """Bottom status strip showing cursor position, statistics, live pointer, and estimated completion time."""
-        ftr = ctk.CTkFrame(self, fg_color="#07080e", height=24, corner_radius=4)
-        ftr.grid(row=2, column=0, sticky="ew", padx=6, pady=(2, 4))
+        """Bottom status strip showing cursor position, encoding, language badge, and live pointer."""
+        ftr = ctk.CTkFrame(self, fg_color="#090a12", height=28, corner_radius=6)
+        ftr.grid(row=2, column=0, sticky="ew", padx=6, pady=(2, 6))
 
         self.lbl_pos = ctk.CTkLabel(
             ftr,
             text="Ln 1, Col 1",
-            font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#6b7280"
+            font=ctk.CTkFont(family="Segoe UI", size=10),
+            text_color="#94a3b8"
         )
-        self.lbl_pos.pack(side="left", padx=6)
+        self.lbl_pos.pack(side="left", padx=(10, 6))
 
         self.lbl_stats = ctk.CTkLabel(
             ftr,
-            text="0 chars • 1 line",
-            font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#6b7280"
+            text="0 chars · 1 lines",
+            font=ctk.CTkFont(family="Segoe UI", size=10),
+            text_color="#64748b"
         )
         self.lbl_stats.pack(side="left", padx=6)
+
+        self.lbl_encoding = ctk.CTkLabel(
+            ftr,
+            text=f"Spaces: {self.indent_width}    UTF-8    LF    {self.current_language} ",
+            image=self._lang_icon(self.current_language, 13),
+            compound="right",
+            font=ctk.CTkFont(family="Segoe UI", size=10),
+            text_color="#94a3b8"
+        )
+        self.lbl_encoding.pack(side="left", padx=10)
 
         self.lbl_current_line = ctk.CTkLabel(
             ftr,
@@ -622,41 +734,37 @@ class IDECodeEditor(ctk.CTkFrame):
             font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
             text_color="#8b5cf6"
         )
-        self.lbl_current_line.pack(side="left", padx=8)
-
-        # Right side: Encoding, Time badge, and Calculate button
-        self.lbl_encoding = ctk.CTkLabel(
-            ftr,
-            text=f"UTF-8 · Spaces: {self.indent_width} · Python 🐍",
-            font=ctk.CTkFont(family="Consolas", size=10),
-            text_color="#475569"
-        )
-        self.lbl_encoding.pack(side="right", padx=6)
+        self.lbl_current_line.pack(side="right", padx=8)
 
         self.lbl_est_time = ctk.CTkLabel(
             ftr,
-            text="⏱ Est. Time: 00:00:00",
+            text=" 00:00:00",
+            image=self._icon("clock", "#a78bfa", 12),
+            compound="left",
             font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
-            fg_color="#0f1020",
-            text_color="#8b5cf6",
+            fg_color="#14162b",
+            text_color="#c4b5fd",
             corner_radius=6,
-            padx=6,
-            pady=1
+            padx=8,
+            pady=2
         )
         self.lbl_est_time.pack(side="right", padx=4)
 
         self.btn_calc_time = ctk.CTkButton(
             ftr,
-            text="⏱ Calculate Time",
+            text=" Est. Time",
+            image=self._icon("timer", "#8b5cf6", 12),
+            compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             fg_color="#161825",
             hover_color="#1e2238",
-            text_color="#8b5cf6",
+            text_color="#a78bfa",
             border_width=1,
             border_color="#252840",
-            width=105,
-            height=20,
+            width=82,
+            height=22,
             corner_radius=6,
+            cursor="hand2",
             command=lambda: self.calculate_estimated_time(show_dialog=True)
         )
         self.btn_calc_time.pack(side="right", padx=4)
@@ -757,7 +865,7 @@ class IDECodeEditor(ctk.CTkFrame):
         if not code or not code.strip():
             time_str = "00:00:00"
             if hasattr(self, "lbl_est_time"):
-                self.lbl_est_time.configure(text=f"⏱ Est. Time: {time_str}")
+                self.lbl_est_time.configure(text=f" {time_str}")
             return time_str
 
         from automation.timing_controller import timing_controller
@@ -779,7 +887,7 @@ class IDECodeEditor(ctk.CTkFrame):
         )
 
         if hasattr(self, "lbl_est_time"):
-            self.lbl_est_time.configure(text=f"⏱ Est. Time: {time_str}")
+            self.lbl_est_time.configure(text=f" {time_str}")
         self._update_stats_label(len(code), code.count("\n") + 1)
 
         if show_dialog:
@@ -819,7 +927,10 @@ class IDECodeEditor(ctk.CTkFrame):
         config_data.setdefault("editor", {})["indent_width"] = self.indent_width
         if not save_config(config_data):
             messagebox.showerror("Settings Error", "Could not save the editor indentation width.", parent=self)
-        self.lbl_encoding.configure(text=f"UTF-8 • Spaces: {self.indent_width}")
+        self.lbl_encoding.configure(
+            text=f"Spaces: {self.indent_width}    UTF-8    LF    {self.current_language} ",
+            image=self._lang_icon(self.current_language, 13)
+        )
 
     def _handle_shift_tab(self, event):
         """Dedent current line or selection."""
@@ -855,7 +966,12 @@ class IDECodeEditor(ctk.CTkFrame):
         ext_map = {"Python": ".py", "JavaScript": ".js", "HTML": ".html", "CSS": ".css", "SQL": ".sql", "Plain Text": ".txt"}
         base = self.current_filename.rsplit(".", 1)[0]
         self.current_filename = base + ext_map.get(choice, ".txt")
-        self.lbl_tab.configure(text=f"📄 {self.current_filename}")
+        self.lbl_tab.configure(text=f" {self.current_filename}")
+        if hasattr(self, "lbl_encoding"):
+            self.lbl_encoding.configure(
+                text=f"Spaces: {self.indent_width}    UTF-8    LF    {self.current_language} ",
+                image=self._lang_icon(self.current_language, 13)
+            )
         self.apply_syntax_highlighting()
 
     def _on_template_select(self, choice: str):
@@ -945,11 +1061,16 @@ class IDECodeEditor(ctk.CTkFrame):
         self.text_widget.insert("1.0", code)
         if filename:
             self.current_filename = filename
-            self.lbl_tab.configure(text=f"📄 {filename}")
+            self.lbl_tab.configure(text=f" {filename}")
         if language:
             self.current_language = language
             self.opt_lang.set(language)
             self.opt_template.set(language)
+            if hasattr(self, "lbl_encoding"):
+                self.lbl_encoding.configure(
+                    text=f"Spaces: {self.indent_width}    UTF-8    LF    {language} ",
+                    image=self._lang_icon(language, 13)
+                )
         self.gutter.redraw()
         self._update_cursor_info()
         self.apply_syntax_highlighting()
