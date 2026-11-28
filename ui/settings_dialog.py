@@ -15,6 +15,7 @@ import customtkinter as ctk
 import pyautogui
 
 from config import DEFAULT_CONFIG, load_config, save_config
+from ui.icons import get_icon
 from utils.logger import logger
 
 
@@ -128,7 +129,9 @@ class SettingsDialog(ctk.CTkToplevel):
 
         title_lbl = ctk.CTkLabel(
             hdr,
-            text="⚙  Preferences & Automation Settings",
+            text="  Preferences & Automation Settings",
+            image=get_icon("settings", "#4F8CFF", 18, master=self),
+            compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"),
             text_color="#E8ECF4"
         )
@@ -147,10 +150,10 @@ class SettingsDialog(ctk.CTkToplevel):
         self.tabview = ctk.CTkTabview(self, fg_color="#111318")
         self.tabview.pack(fill="both", expand=True, padx=12, pady=8)
 
-        tab_speed = self.tabview.add("⚡ Speed & Cadence")
-        tab_rest = self.tabview.add("☕ Rest Breaks")
-        tab_mouse = self.tabview.add("🖱️ Mouse Movement")
-        tab_general = self.tabview.add("🛠️ General & Editor")
+        tab_speed = self.tabview.add("Speed & Cadence")
+        tab_rest = self.tabview.add("Rest Breaks")
+        tab_mouse = self.tabview.add("Mouse Movement")
+        tab_general = self.tabview.add("General & Editor")
 
         self._build_speed_tab(tab_speed)
         self._build_rest_tab(tab_rest)
@@ -588,14 +591,14 @@ class SettingsDialog(ctk.CTkToplevel):
 
         ctk.CTkLabel(m_row1, text="Trigger every:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
         self.ent_mouse_min_lines = ctk.CTkEntry(m_row1, width=44)
-        self.ent_mouse_min_lines.insert(0, str(line_cfg.get("min_lines", 2)))
+        self.ent_mouse_min_lines.insert(0, str(line_cfg.get("min_lines", 4)))
         self.ent_mouse_min_lines.pack(side="left", padx=(4, 6))
 
         ctk.CTkLabel(m_row1, text="to", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
         self.ent_mouse_max_lines = ctk.CTkEntry(m_row1, width=44)
-        self.ent_mouse_max_lines.insert(0, str(line_cfg.get("max_lines", 5)))
+        self.ent_mouse_max_lines.insert(0, str(line_cfg.get("max_lines", 7)))
         self.ent_mouse_max_lines.pack(side="left", padx=(6, 16))
-        ctk.CTkLabel(m_row1, text="completed lines", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
+        ctk.CTkLabel(m_row1, text="continuous enters", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left")
 
         m_row2 = ctk.CTkFrame(c2, fg_color="transparent")
         m_row2.pack(fill="x", padx=12, pady=(4, 10))
@@ -642,7 +645,7 @@ class SettingsDialog(ctk.CTkToplevel):
 
         self.btn_pick_pos = ctk.CTkButton(
             coord_row,
-            text="📍 Pick Position (2s delay)",
+            text="Pick Position (2s)",
             height=26,
             fg_color="#272D39",
             hover_color="#323947",
@@ -677,7 +680,9 @@ class SettingsDialog(ctk.CTkToplevel):
 
         self.btn_test_mouse = ctk.CTkButton(
             t_row,
-            text="▶ Test Natural Mouse Movement",
+            text=" Test Natural Mouse Movement",
+            image=get_icon("play", "#4F8CFF", 13, master=self),
+            compound="left",
             font=ctk.CTkFont(size=11, weight="bold"),
             fg_color="#272D39",
             hover_color="#323947",
@@ -692,7 +697,7 @@ class SettingsDialog(ctk.CTkToplevel):
 
     def _handle_test_mouse_move(self):
         """Test the natural human-like mouse movement live."""
-        self._safe_update_test_mouse_btn(text="⏳ Moving mouse naturally...", state="disabled", fg_color="#4F8CFF")
+        self._safe_update_test_mouse_btn(text=" Moving mouse naturally...", state="disabled", fg_color="#4F8CFF")
         def worker():
             try:
                 from automation.mouse_controller import mouse_ctrl
@@ -704,10 +709,10 @@ class SettingsDialog(ctk.CTkToplevel):
                 return
 
             self._safe_after(0, lambda: self._safe_update_test_mouse_btn(
-                text="✔ Natural Move Complete!", state="normal", fg_color="#059669"
+                text=" Natural Move Complete!", image=get_icon("checkpoint_ok", "#FFFFFF", 13, master=self), state="normal", fg_color="#059669"
             ))
             self._safe_after(2000, lambda: self._safe_update_test_mouse_btn(
-                text="▶ Test Natural Mouse Movement", fg_color="#272D39"
+                text=" Test Natural Mouse Movement", image=get_icon("play", "#4F8CFF", 13, master=self), fg_color="#272D39"
             ))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -845,7 +850,9 @@ class SettingsDialog(ctk.CTkToplevel):
 
         btn_save = ctk.CTkButton(
             ftr,
-            text="💾 Save & Apply",
+            text=" Save & Apply",
+            image=get_icon("save_file", "#FFFFFF", 14, master=self),
+            compound="left",
             font=ctk.CTkFont(size=12, weight="bold"),
             fg_color="#4F8CFF",
             hover_color="#3B7BE8",
@@ -858,14 +865,16 @@ class SettingsDialog(ctk.CTkToplevel):
 
         btn_cancel = ctk.CTkButton(
             ftr,
-            text="✖ Cancel",
+            text=" Cancel",
+            image=get_icon("close", "#94a3b8", 12, master=self),
+            compound="left",
             font=ctk.CTkFont(size=12),
             fg_color="#272D39",
             hover_color="#323947",
             text_color="#94a3b8",
             border_width=1,
             border_color="#343B49",
-            width=80,
+            width=84,
             corner_radius=8,
             command=self.destroy
         )
@@ -873,14 +882,16 @@ class SettingsDialog(ctk.CTkToplevel):
 
         btn_reset = ctk.CTkButton(
             ftr,
-            text="🔄 Defaults",
+            text=" Defaults",
+            image=get_icon("reset", "#A4ADBD", 13, master=self),
+            compound="left",
             font=ctk.CTkFont(size=11),
             fg_color="#1C2029",
             hover_color="#272D39",
             text_color="#A4ADBD",
             border_width=1,
             border_color="#343B49",
-            width=80,
+            width=88,
             corner_radius=8,
             command=self._handle_reset_defaults
         )
@@ -943,7 +954,7 @@ class SettingsDialog(ctk.CTkToplevel):
             m_min_l = max(1, int(self.ent_mouse_min_lines.get().strip()))
             m_max_l = max(m_min_l, int(self.ent_mouse_max_lines.get().strip()))
         except ValueError:
-            m_min_l, m_max_l = 2, 5
+            m_min_l, m_max_l = 4, 7
 
         try:
             mx = int(self.ent_mouse_x.get().strip())

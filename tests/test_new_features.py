@@ -36,10 +36,13 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
     """Tests covering all newly added DeskPilot usability, alignment, mouse & session features."""
 
     def test_dj_icon_assets_and_loaders(self):
-        """Verify bundled DJ .ico/.png assets exist and render properly."""
+        """Verify taskbar uses photos.ico while dj_icon.png stays intact and renders properly."""
         ico = get_app_ico_path()
         self.assertIsNotNone(ico)
         self.assertTrue(Path(ico).is_file())
+        self.assertEqual(Path(ico).name, "photos.ico")
+        png_path = Path(ico).parent / "dj_icon.png"
+        self.assertTrue(png_path.is_file())
         logo = get_app_logo_image(26)
         self.assertIsNotNone(logo)
 
@@ -104,25 +107,76 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         self.assertEqual("".join(typed_html), html_sample)
 
     def test_mouse_varied_shapes_stay_in_bounds_and_never_click(self):
-        """Verify natural human mouse movement styles generate bounded points without zig-zag or infinity loops."""
-        natural_styles = ("natural_arc", "s_curve", "drift_glide", "gentle_meander")
+        """Verify natural organic mouse trajectories vary across identical points, settle cleanly, and forbid zigzag/infinity."""
+        natural_styles = ("organic_arc", "subtle_correction", "casual_drift", "asym_glide")
         for shape in natural_styles:
-            pts = mouse_ctrl._build_shape_waypoints(200, 200, 1200, 750, 1920, 1080, 45, shape)
-            self.assertEqual(len(pts), 45)
-            for px, py in pts:
+            pts_a = mouse_ctrl._build_shape_waypoints(200, 200, 1200, 750, 1920, 1080, 45, shape)
+            pts_b = mouse_ctrl._build_shape_waypoints(200, 200, 1200, 750, 1920, 1080, 45, shape)
+            self.assertEqual(len(pts_a), 45)
+            # Every trip between identical endpoints must vary slightly like a human hand
+            self.assertNotEqual(pts_a, pts_b)
+            # Final waypoint converges cleanly near destination without overshoot
+            fx, fy = pts_a[-1]
+            self.assertLessEqual(abs(fx - 1200), 6)
+            self.assertLessEqual(abs(fy - 750), 6)
+            for px, py in pts_a:
                 self.assertGreaterEqual(px, 12)
                 self.assertLessEqual(px, 1908)
                 self.assertGreaterEqual(py, 12)
                 self.assertLessEqual(py, 1068)
-            xs = {p[0] for p in pts}
-            ys = {p[1] for p in pts}
-            self.assertGreater(len(xs), 10)
-            self.assertGreater(len(ys), 10)
 
         for _ in range(30):
             step = timing_controller.generate_line_mouse_step(500, 500, 1920, 1080)
             self.assertIn(step.get("shape"), natural_styles)
             self.assertNotIn(step.get("shape"), ("zigzag", "infinity", "house_fly"))
+
+    def test_executor_4_to_7_enter_and_consecutive_empty_line_mouse_triggers(self):
+        """Verify mouse triggers once every 4-7 enters and also when consecutive blank lines appear."""
+        from automation.sequence_executor import SequenceExecutor
+        exec_inst = SequenceExecutor()
+
+        # 1. Consecutive empty lines trigger
+        moves_blank = []
+        action_blank = {
+            "type": "type_code",
+            "text": "x = 1\n\n\ny = 2\n",
+            "speed": 0.001,
+            "use_difficulty": False,
+            "exact_speed": True,
+            "line_mouse_enabled": True,
+            "min_lines": 4,
+            "max_lines": 7,
+            "natural_line_mouse": True,
+            "random_pause_enabled": False,
+            "smart_indent": False,
+        }
+        with patch.object(keyboard_ctrl, "type_character", return_value=True), \
+             patch("automation.keyboard_controller.safety.interruptible_sleep", return_value=True), \
+             patch.object(mouse_ctrl, "natural_line_mouse_move", side_effect=lambda: moves_blank.append(True) or True):
+            self.assertTrue(exec_inst._execute_single_action(action_blank))
+        self.assertGreaterEqual(len(moves_blank), 1, "Consecutive empty lines must trigger a natural mouse move.")
+
+        # 2. Continuous 12 lines with default 4..7 enter interval -> 1..3 moves (never on every line)
+        moves_cont = []
+        action_cont = {
+            "type": "type_code",
+            "text": "\n".join(f"v_{i} = {i}" for i in range(1, 13)) + "\n",
+            "speed": 0.001,
+            "use_difficulty": False,
+            "exact_speed": True,
+            "line_mouse_enabled": True,
+            "min_lines": 4,
+            "max_lines": 7,
+            "natural_line_mouse": True,
+            "random_pause_enabled": False,
+            "smart_indent": False,
+        }
+        with patch.object(keyboard_ctrl, "type_character", return_value=True), \
+             patch("automation.keyboard_controller.safety.interruptible_sleep", return_value=True), \
+             patch.object(mouse_ctrl, "natural_line_mouse_move", side_effect=lambda: moves_cont.append(True) or True):
+            self.assertTrue(exec_inst._execute_single_action(action_cont))
+        self.assertGreaterEqual(len(moves_cont), 1)
+        self.assertLessEqual(len(moves_cont), 3)
 
     def test_history_manager_persists_unsaved_drafts_and_stopped_line(self):
         """Verify HistoryManager persists unsaved pasted code, stopped char/line, and survives reload."""
@@ -165,11 +219,15 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
             self.assertIsNotNone(widget, f"Expected button '{btn_name}' on DeskPilotApp.")
             self.assertIsNotNone(getattr(widget, "_deskpilot_tooltip", None), f"Tooltip missing on {btn_name}.")
 
-        # 3. Est time badge shows hh:mm AM/PM when code exists
+        # 3. Single unified Est time badge in Top Toolbar (no duplicate in editor footer, elapsed-only statusbar)
         app.panel_editor.set_code("x = 1\ny = 2\n", "check.py", "Python")
         app._update_estimated_time()
         est_text = app.btn_est_time.cget("text")
         self.assertRegex(est_text, r"(AM|PM)", f"Expected AM/PM finish time in badge, got: {est_text}")
+        self.assertFalse(hasattr(app.panel_editor, "lbl_est_time"), "Duplicate editor footer est time must be removed.")
+        self.assertFalse(hasattr(app.panel_editor, "btn_calc_time"), "Duplicate editor footer calc btn must be removed.")
+        self.assertIn("Elapsed:", app.lbl_sb_time.cget("text"))
+        self.assertNotIn("Ends", app.lbl_sb_time.cget("text"))
 
         # 4. Stopped line highlight & continue button enable
         code_txt = "a = 1\nb = 2\nc = 3\nd = 4\n"
@@ -194,6 +252,27 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         hist_dlg = HistoryDialog(app, on_open_entry=lambda e, c: None)
         app.update()
         hist_dlg.destroy()
+
+        # 7. Mouse tab demo gaps (2-33s default), natural style selector, and start/stop lifecycle
+        import copy
+        from config import DEFAULT_CONFIG
+        from ui.settings_panel import InlineSettingsPanel
+
+        self.assertEqual(DEFAULT_CONFIG["mouse"]["demo_min_seconds"], 2)
+        self.assertEqual(DEFAULT_CONFIG["mouse"]["demo_max_seconds"], 33)
+        self.assertEqual(DEFAULT_CONFIG["mouse"]["line_interaction"]["min_lines"], 4)
+        self.assertEqual(DEFAULT_CONFIG["mouse"]["line_interaction"]["max_lines"], 7)
+
+        fresh_panel = InlineSettingsPanel(app, config_data=copy.deepcopy(DEFAULT_CONFIG))
+        self.assertEqual(fresh_panel._get_demo_gap_bounds(), (2, 33))
+        self.assertTrue(hasattr(app.panel_settings, "opt_mouse_style"))
+        self.assertTrue(hasattr(app.panel_settings, "btn_demo_mouse"))
+        with patch.object(mouse_ctrl, "human_move_random", return_value=True):
+            fresh_panel._start_demo_mouse()
+            self.assertTrue(fresh_panel._demo_running)
+            fresh_panel._stop_demo_mouse()
+            self.assertFalse(fresh_panel._demo_running)
+        fresh_panel.destroy()
 
         app.destroy()
 

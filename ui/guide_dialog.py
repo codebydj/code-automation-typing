@@ -31,8 +31,8 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
         "subtitle": "Resume Exact Line Recovery",
         "details": (
             "• Checkpoint (F10): Marks your active cursor line (or active typing line) so DeskPilot starts from that exact character next time.\n"
-            "• ✖ Clear Checkpoint: Resets the start marker back to Line 1.\n"
-            "• Continue (▶): Automatically highlights and resumes from your last stopped line — even if you closed and reopened DeskPilot!"
+            "• Clear Checkpoint: Resets the start marker back to Line 1.\n"
+            "• Continue: Automatically highlights and resumes from your last stopped line — even if you closed and reopened DeskPilot!"
         ),
         "anim": "checkpoint",
     },
@@ -84,11 +84,13 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "mouse_shapes",
-        "title": "7. Natural Human Mouse Motion",
+        "title": "7. Natural Human Mouse & Demo Tester",
         "subtitle": "Settings → Mouse Tab",
         "details": (
             "• Zero Clicks Guaranteed: DeskPilot never clicks, scrolls, or drags so your IDE focus never breaks.\n"
-            "• Natural Human Trajectories: Randomly chooses relaxed curved wrist arcs, gentle S-curve adjustments, and natural minimum-jerk hand glides across varied directions and safe screen margins."
+            "• Pure Natural Hand Motion: Irregular wrist arcs, subtle mid-course hand corrections, and relaxed drifts with variable speeds (zero circles, straight lines, zig-zags, or loops).\n"
+            "• Smart Enter Triggers: Moves once every 4–7 continuous Enters (customizable) and after consecutive blank Enters.\n"
+            "• Continuous Demo Tester: Runs random natural moves every 2–33 seconds until you click Stop."
         ),
         "anim": "mouse_shapes",
     },

@@ -256,21 +256,22 @@ class IDECodeEditor(ctk.CTkFrame):
         return get_lang_badge_icon(language, size, master=self._tk_root)
 
     def _create_editor_header(self):
-        """Top tab strip of the editor with clean developer styling."""
+        """Top tab strip of the editor with responsive wrapping so controls never overlap."""
         hdr = ctk.CTkFrame(
             self,
             fg_color="#1C2029",
-            height=46,
             corner_radius=8,
             border_width=1,
             border_color="#343B49"
         )
         hdr.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
         hdr.grid_columnconfigure(1, weight=1)
+        self._hdr_frame = hdr
 
-        # Left side: Active file tab pill + '+' new tab button
+        # Left side: Active file tab pill + flat new tab icon button
         l_box = ctk.CTkFrame(hdr, fg_color="transparent")
         l_box.grid(row=0, column=0, sticky="w", padx=8, pady=6)
+        self._hdr_left = l_box
 
         self.lbl_tab = ctk.CTkLabel(
             l_box,
@@ -288,24 +289,43 @@ class IDECodeEditor(ctk.CTkFrame):
 
         self.btn_new_tab = ctk.CTkButton(
             l_box,
-            text="+",
-            width=30,
+            text="",
+            image=self._icon("new_file", "#E8ECF4", 15),
+            width=32,
             height=30,
-            corner_radius=6,
-            fg_color="#222733",
-            hover_color="#2E3545",
-            border_width=1,
-            border_color="#343B49",
-            text_color="#A4ADBD",
-            font=ctk.CTkFont(family="Segoe UI", size=15),
+            corner_radius=8,
+            fg_color="#1D2330",
+            hover_color="#0071E2",
+            border_width=2,
+            border_color="#24B4FB",
+            text_color="#E8ECF4",
             cursor="hand2",
             command=self._handle_new_tab_click
         )
         self.btn_new_tab.pack(side="left", padx=2)
 
-        # Right side: Language picker, Indent width, Font size, Copy & Expand icons (Template selector removed)
+        # Right side: Language picker, Indent width, Font size, Copy & Expand icons
         r_box = ctk.CTkFrame(hdr, fg_color="transparent")
         r_box.grid(row=0, column=2, sticky="e", padx=8, pady=6)
+        self._hdr_right = r_box
+        self._hdr_wrapped = False
+
+        def _reflow_hdr(event=None):
+            try:
+                w = hdr.winfo_width()
+                if w < 100:
+                    return
+                should_wrap = (w < 540)
+                if should_wrap != getattr(self, "_hdr_wrapped", False):
+                    self._hdr_wrapped = should_wrap
+                    if should_wrap:
+                        r_box.grid_configure(row=1, column=0, columnspan=3, sticky="w", padx=8, pady=(0, 6))
+                    else:
+                        r_box.grid_configure(row=0, column=2, columnspan=1, sticky="e", padx=8, pady=6)
+            except Exception:
+                pass
+
+        hdr.bind("<Configure>", _reflow_hdr, add="+")
 
         self.opt_lang = ctk.CTkOptionMenu(
             r_box,
@@ -780,44 +800,27 @@ class IDECodeEditor(ctk.CTkFrame):
 
         self.lbl_current_line = ctk.CTkLabel(
             ftr,
-            text="▶ Pointer: Idle",
+            text=" Pointer: Idle",
+            image=self._icon("dot", "#A4ADBD", 11),
+            compound="left",
             font=ctk.CTkFont(family="Consolas", size=12),
             text_color="#A4ADBD"
         )
         self.lbl_current_line.pack(side="right", padx=10, pady=4)
 
-        self.lbl_est_time = ctk.CTkLabel(
-            ftr,
-            text=" 00:00:00",
-            image=self._icon("clock", "#36CFC9", 14),
-            compound="left",
-            font=ctk.CTkFont(family="Consolas", size=12, weight="bold"),
-            fg_color="#222733",
-            text_color="#E8ECF4",
-            corner_radius=6,
-            padx=10,
-            pady=3
-        )
-        self.lbl_est_time.pack(side="right", padx=6, pady=4)
+        def _reflow_ftr(event=None):
+            try:
+                fw = ftr.winfo_width()
+                if fw < 100:
+                    return
+                if fw < 470:
+                    self.lbl_encoding.pack_forget()
+                elif not self.lbl_encoding.winfo_ismapped():
+                    self.lbl_encoding.pack(side="left", padx=10, pady=4)
+            except Exception:
+                pass
 
-        self.btn_calc_time = ctk.CTkButton(
-            ftr,
-            text=" Est. Time",
-            image=self._icon("timer", "#36CFC9", 14),
-            compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#272D39",
-            hover_color="#323947",
-            text_color="#E8ECF4",
-            border_width=1,
-            border_color="#343B49",
-            width=96,
-            height=26,
-            corner_radius=6,
-            cursor="hand2",
-            command=lambda: self.calculate_estimated_time(show_dialog=True)
-        )
-        self.btn_calc_time.pack(side="right", padx=4, pady=4)
+        ftr.bind("<Configure>", _reflow_ftr, add="+")
 
     def _on_text_modified(self, event=None):
         """Handle content modifications with debounced highlighting and estimation for maximum responsiveness."""
@@ -958,8 +961,8 @@ class IDECodeEditor(ctk.CTkFrame):
                     f"• Base Speed: {speed_cps:.1f} CPS\n"
                     f"• Mouse Movement After Lines: {'Enabled' if mouse_enabled else 'Disabled'}\n"
                     f"• Startup Countdown: {countdown} seconds\n\n"
-                    f"⏱ Estimated Duration: {time_str} ({total_seconds} seconds)\n"
-                    f"🕒 Finishes Around: {finish_clock} (if started now)"
+                    f"Estimated Duration: {time_str} ({total_seconds} seconds)\n"
+                    f"Finishes Around: {finish_clock} (if started now)"
                 )
                 messagebox.showinfo("Estimated Completion Time", msg, parent=self)
             except Exception:
@@ -1241,7 +1244,8 @@ class IDECodeEditor(ctk.CTkFrame):
                 self.text_widget.see(f"{clamped_line}.0")
                 if hasattr(self, "lbl_current_line"):
                     self.lbl_current_line.configure(
-                        text=f"❚ Stopped: Line {clamped_line}",
+                        text=f" Stopped: Line {clamped_line}",
+                        image=self._icon("dot", "#F5B942", 11),
                         text_color="#F5B942"
                     )
             else:
@@ -1288,7 +1292,8 @@ class IDECodeEditor(ctk.CTkFrame):
             disp_char = repr(char)[1:-1] if char else " "
             if hasattr(self, "lbl_current_line"):
                 self.lbl_current_line.configure(
-                    text=f"▶ Typing: Ln {line_num}, Col {col_num} ('{disp_char}')",
+                    text=f" Typing: Ln {line_num}, Col {col_num} ('{disp_char}')",
+                    image=self._icon("play", "#36CFC9", 11),
                     text_color="#36CFC9"
                 )
         except Exception:
@@ -1304,7 +1309,11 @@ class IDECodeEditor(ctk.CTkFrame):
                 self.text_widget.tag_remove("typing_line", "1.0", "end")
                 self.text_widget.tag_remove("typing_cursor", "1.0", "end")
             if hasattr(self, "lbl_current_line"):
-                self.lbl_current_line.configure(text="▶ Pointer: Idle", text_color="#A4ADBD")
+                self.lbl_current_line.configure(
+                    text=" Pointer: Idle",
+                    image=self._icon("dot", "#A4ADBD", 11),
+                    text_color="#A4ADBD"
+                )
         except Exception:
             pass
 

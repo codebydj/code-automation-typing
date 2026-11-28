@@ -15,6 +15,7 @@ import pyautogui
 
 from config import DEFAULT_CONFIG, load_config, save_config
 from ui.icons import get_icon, get_hero_target_image
+from ui.button_styles import make_pill_button, make_tactile_3d_button
 from utils.logger import logger
 
 
@@ -25,8 +26,8 @@ class InlineSettingsPanel(ctk.CTkFrame):
     """
 
     TAB_DEFS = [
-        ("automation", "Automation", "bolt"),
-        ("rest", "Rest Breaks", "coffee"),
+        ("automation", "Auto", "bolt"),
+        ("rest", "Rest", "coffee"),
         ("mouse", "Mouse", "mouse"),
         ("general", "General", "activity"),
     ]
@@ -57,6 +58,8 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self._active_timer_ids = set()
         self._save_debounce_id = None
         self._loading_ui = True
+        self._demo_running = False
+        self._demo_stop_event = threading.Event()
 
         self.config_data = config_data if config_data is not None else load_config()
         self.on_config_changed = on_config_changed
@@ -159,24 +162,25 @@ class InlineSettingsPanel(ctk.CTkFrame):
         )
         bar.grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 8))
         for i in range(len(self.TAB_DEFS)):
-            bar.grid_columnconfigure(i, weight=1)
+            bar.grid_columnconfigure(i, weight=1, uniform="seg_tabs")
 
         for idx, (key, label, icon_name) in enumerate(self.TAB_DEFS):
             btn = ctk.CTkButton(
                 bar,
-                text=label,
-                image=self._icon(icon_name, "#A4ADBD", 15),
+                text=f" {label}",
+                image=self._icon(icon_name, "#A4ADBD", 14),
                 compound="left",
-                font=ctk.CTkFont(family="Segoe UI", size=13),
+                font=ctk.CTkFont(family="Segoe UI", size=12),
+                width=0,
                 height=34,
-                corner_radius=6,
+                corner_radius=8,
                 fg_color="transparent",
                 hover_color="#272D39",
                 text_color="#A4ADBD",
                 cursor="hand2",
                 command=lambda k=key: self.select_tab(k)
             )
-            btn.grid(row=0, column=idx, sticky="ew", padx=4, pady=5)
+            btn.grid(row=0, column=idx, sticky="ew", padx=3, pady=5)
             self._tab_buttons[key] = btn
 
     def select_tab(self, tab_key: str):
@@ -678,24 +682,24 @@ class InlineSettingsPanel(ctk.CTkFrame):
 
         c2 = self._make_card(tab)
         c2.pack(fill="x", padx=6, pady=8)
-        self._make_card_title(c2, "Movement Cadence & Kinematics", "activity", "#36CFC9")
+        self._make_card_title(c2, "Movement Cadence & Natural Style", "activity", "#36CFC9")
 
         m_row1 = ctk.CTkFrame(c2, fg_color="transparent")
         m_row1.pack(fill="x", padx=16, pady=(4, 10))
         ctk.CTkLabel(m_row1, text="Every:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.ent_mouse_min_lines = ctk.CTkEntry(m_row1, width=56, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
-        self.ent_mouse_min_lines.insert(0, str(line_cfg.get("min_lines", 2)))
+        self.ent_mouse_min_lines.insert(0, str(line_cfg.get("min_lines", 4)))
         self.ent_mouse_min_lines.pack(side="left", padx=(8, 6))
         self.ent_mouse_min_lines.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
         ctk.CTkLabel(m_row1, text="to", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
         self.ent_mouse_max_lines = ctk.CTkEntry(m_row1, width=56, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
-        self.ent_mouse_max_lines.insert(0, str(line_cfg.get("max_lines", 5)))
+        self.ent_mouse_max_lines.insert(0, str(line_cfg.get("max_lines", 7)))
         self.ent_mouse_max_lines.pack(side="left", padx=(6, 8))
         self.ent_mouse_max_lines.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
-        ctk.CTkLabel(m_row1, text="lines", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
+        ctk.CTkLabel(m_row1, text="enters (+ consecutive blanks)", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left")
 
         m_row2 = ctk.CTkFrame(c2, fg_color="transparent")
-        m_row2.pack(fill="x", padx=16, pady=(4, 16))
+        m_row2.pack(fill="x", padx=16, pady=(4, 8))
         ctk.CTkLabel(m_row2, text="Profile:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
         self.opt_mouse_profile = ctk.CTkOptionMenu(
             m_row2,
@@ -718,9 +722,36 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self.opt_mouse_profile.set("Curved (Human Bezier)")
         self.opt_mouse_profile.pack(side="left", padx=10)
 
+        m_row3 = ctk.CTkFrame(c2, fg_color="transparent")
+        m_row3.pack(fill="x", padx=16, pady=(2, 16))
+        ctk.CTkLabel(m_row3, text="Style:", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self._STYLE_DISPLAY_MAP = {
+            "mixed": "Mixed Natural (All)",
+            "organic_arc": "Organic Wrist Arc",
+            "subtle_correction": "Subtle Hand Correction",
+            "casual_drift": "Relaxed Casual Drift",
+            "asym_glide": "Asymmetric Human Glide",
+        }
+        self._STYLE_KEY_MAP = {v: k for k, v in self._STYLE_DISPLAY_MAP.items()}
+        self.opt_mouse_style = ctk.CTkOptionMenu(
+            m_row3,
+            values=list(self._STYLE_DISPLAY_MAP.values()),
+            width=225,
+            height=32,
+            fg_color="#272D39",
+            button_color="#343B49",
+            button_hover_color="#434C5E",
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            command=lambda _v: self._on_any_setting_changed()
+        )
+        curr_style = str(mouse_cfg.get("natural_style", "mixed")).lower()
+        self.opt_mouse_style.set(self._STYLE_DISPLAY_MAP.get(curr_style, "Mixed Natural (All)"))
+        self.opt_mouse_style.pack(side="left", padx=16)
+
         c3 = self._make_card(tab)
         c3.pack(fill="x", padx=6, pady=8)
-        self._make_card_title(c3, "Safe Target Coordinates & Test", "mouse", "#4F8CFF")
+        self._make_card_title(c3, "Safe Target Coordinates & Single Test", "mouse", "#4F8CFF")
 
         coord_row = ctk.CTkFrame(c3, fg_color="transparent")
         coord_row.pack(fill="x", padx=16, pady=(4, 12))
@@ -752,21 +783,72 @@ class InlineSettingsPanel(ctk.CTkFrame):
         )
         self.btn_pick_pos.pack(side="left")
 
-        self.btn_test_mouse = ctk.CTkButton(
+        self.btn_test_mouse = make_pill_button(
             c3,
             text=" Test Natural Mouse Movement",
             image=self._icon("play", "#FFFFFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-            fg_color="#4F8CFF",
-            hover_color="#3B7BE8",
+            fill_color="#24B4FB",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#FFFFFF",
-            corner_radius=8,
+            corner_radius=12,
             height=36,
-            cursor="hand2",
             command=self._handle_test_mouse_move
         )
         self.btn_test_mouse.pack(anchor="w", padx=16, pady=(2, 16))
+
+        # --- Continuous Demo Mouse Tester (2 - 33 sec random gap until Stop) ---
+        c4 = self._make_card(tab)
+        c4.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c4, "Continuous Demo Cursor Tester", "timer", "#22C55E")
+
+        ctk.CTkLabel(
+            c4,
+            text="Runs continuous random human mouse moves at variable gaps until you click Stop.",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD",
+            wraplength=320,
+            justify="left"
+        ).pack(anchor="w", padx=16, pady=(0, 8))
+
+        demo_row = ctk.CTkFrame(c4, fg_color="transparent")
+        demo_row.pack(fill="x", padx=16, pady=(2, 10))
+        ctk.CTkLabel(demo_row, text="Gap (sec):", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#E8ECF4").pack(side="left")
+        self.ent_demo_min_s = ctk.CTkEntry(demo_row, width=54, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
+        self.ent_demo_min_s.insert(0, str(int(mouse_cfg.get("demo_min_seconds", 2))))
+        self.ent_demo_min_s.pack(side="left", padx=(8, 6))
+        self.ent_demo_min_s.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
+
+        ctk.CTkLabel(demo_row, text="to", font=ctk.CTkFont(family="Segoe UI", size=13), text_color="#A4ADBD").pack(side="left")
+        self.ent_demo_max_s = ctk.CTkEntry(demo_row, width=54, height=32, fg_color="#171A21", border_color="#343B49", text_color="#E8ECF4", font=ctk.CTkFont(family="Consolas", size=14), justify="center")
+        self.ent_demo_max_s.insert(0, str(int(mouse_cfg.get("demo_max_seconds", 33))))
+        self.ent_demo_max_s.pack(side="left", padx=(6, 8))
+        self.ent_demo_max_s.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
+        ctk.CTkLabel(demo_row, text="sec", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left")
+
+        self._demo_wrap, self.btn_demo_mouse = make_tactile_3d_button(
+            c4,
+            text=" Start Continuous Demo",
+            image=self._icon("play", "#FFFFFF", 14),
+            compound="left",
+            face_color="#1899D6",
+            hover_color="#1CB0F6",
+            lip_color="#1175A6",
+            text_color="#FFFFFF",
+            corner_radius=14,
+            height=38,
+            command=self._handle_toggle_demo_mouse
+        )
+        self._demo_wrap.pack(anchor="w", padx=16, pady=(2, 8))
+
+        self.lbl_demo_status = ctk.CTkLabel(
+            c4,
+            text="Ready • Uses active Natural Style above",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD"
+        )
+        self.lbl_demo_status.pack(anchor="w", padx=16, pady=(0, 14))
 
     # =========================================================================
     # TAB 4: GENERAL & TARGET
@@ -959,132 +1041,151 @@ class InlineSettingsPanel(ctk.CTkFrame):
         help_row = ctk.CTkFrame(c3, fg_color="transparent")
         help_row.pack(fill="x", padx=16, pady=(0, 16))
 
-        self.btn_how_to_use = ctk.CTkButton(
+        self.btn_how_to_use = make_pill_button(
             help_row,
-            text=" How to Use (Animated Guide)",
+            text=" How to Use Guide",
             image=self._icon("help", "#FFFFFF", 15),
             compound="left",
-            height=34,
-            corner_radius=8,
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-            fg_color="#4F8CFF",
-            hover_color="#3B7BE8",
+            fill_color="#24B4FB",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#FFFFFF",
+            corner_radius=12,
+            height=36,
             command=self._handle_open_guide
         )
         self.btn_how_to_use.pack(side="left", padx=(0, 8))
 
-        self.btn_panel_history = ctk.CTkButton(
+        self.btn_panel_history = make_pill_button(
             help_row,
             text=" History",
             image=self._icon("history", "#E8ECF4", 14),
             compound="left",
-            height=34,
-            width=96,
-            corner_radius=8,
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            fg_color="#272D39",
-            hover_color="#323947",
+            fill_color="#1D2330",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            border_width=1,
-            border_color="#343B49",
+            corner_radius=12,
+            height=36,
             command=self._handle_open_history
         )
         self.btn_panel_history.pack(side="left")
 
     # =========================================================================
-    # BOTTOM ACTION DOCK (Start Automation, Pause, Resume, Stop)
+    # BOTTOM ACTION DOCK (Responsive 1x4 or 2x2 Tactile & Pill Buttons)
     # =========================================================================
 
     def _build_action_dock(self):
         dock = ctk.CTkFrame(
             self,
             fg_color="#171A21",
-            corner_radius=8,
+            corner_radius=10,
             border_width=1,
             border_color="#343B49"
         )
         dock.grid(row=2, column=0, sticky="ew", padx=12, pady=(6, 12))
-        dock.grid_columnconfigure(0, weight=2)
-        dock.grid_columnconfigure(1, weight=1)
-        dock.grid_columnconfigure(2, weight=1)
-        dock.grid_columnconfigure(3, weight=1)
+        self._action_dock = dock
 
-        self.btn_start = ctk.CTkButton(
+        self._start_wrap, self.btn_start = make_tactile_3d_button(
             dock,
-            text=" Start",
+            text=" START",
             image=self._icon("play", "#FFFFFF", 15),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-            height=42,
-            corner_radius=8,
-            fg_color="#4F8CFF",
-            hover_color="#3B7BE8",
+            face_color="#1899D6",
+            hover_color="#1CB0F6",
+            lip_color="#1175A6",
             text_color="#FFFFFF",
-            cursor="hand2",
+            corner_radius=14,
+            height=42,
+            width=0,
             command=self._on_start
         )
-        self.btn_start.grid(row=0, column=0, sticky="ew", padx=(8, 4), pady=8)
 
-        self.btn_pause = ctk.CTkButton(
+        self.btn_pause = make_pill_button(
             dock,
             text=" Pause",
             image=self._icon("pause", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            height=42,
-            width=82,
-            corner_radius=8,
-            fg_color="#272D39",
-            hover_color="#323947",
-            text_color="#E8ECF4",
-            border_width=1,
+            fill_color="#222733",
+            hover_color="#0071E2",
             border_color="#343B49",
+            text_color="#E8ECF4",
+            corner_radius=12,
+            border_width=2,
+            height=40,
+            width=0,
             state="disabled",
-            cursor="hand2",
             command=self._on_pause
         )
-        self.btn_pause.grid(row=0, column=1, sticky="ew", padx=4, pady=8)
 
-        self.btn_resume = ctk.CTkButton(
+        self._resume_wrap, self.btn_resume = make_tactile_3d_button(
             dock,
             text=" Resume",
-            image=self._icon("resume", "#4F8CFF", 14),
+            image=self._icon("resume", "#FFFFFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            height=42,
-            width=88,
-            corner_radius=8,
-            fg_color="#1D2A42",
-            hover_color="#273A5C",
+            face_color="#1899D6",
+            hover_color="#1CB0F6",
+            lip_color="#1175A6",
             text_color="#E8ECF4",
-            border_width=1,
-            border_color="#4F8CFF",
+            corner_radius=14,
+            height=42,
+            width=0,
             state="disabled",
-            cursor="hand2",
             command=self._on_resume
         )
-        self.btn_resume.grid(row=0, column=2, sticky="ew", padx=4, pady=8)
 
-        self.btn_stop = ctk.CTkButton(
+        self.btn_stop = make_pill_button(
             dock,
             text=" Stop",
             image=self._icon("stop", "#EF5350", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            height=42,
-            width=76,
-            corner_radius=8,
-            fg_color="#2D1D21",
-            hover_color="#3B2429",
+            fill_color="#2D1D21",
+            hover_color="#993232",
+            border_color="#EF5350",
             text_color="#EF5350",
-            border_width=1,
-            border_color="#6E3438",
+            corner_radius=12,
+            border_width=2,
+            height=40,
+            width=0,
             state="disabled",
-            cursor="hand2",
             command=self._on_stop
         )
-        self.btn_stop.grid(row=0, column=3, sticky="ew", padx=(4, 8), pady=8)
+
+        self._dock_compact = None
+
+        def _reflow_dock(event=None):
+            try:
+                dw = dock.winfo_width()
+                if dw < 100:
+                    return
+                compact = (dw < 420)
+                if compact == self._dock_compact:
+                    return
+                self._dock_compact = compact
+                for w in (self._start_wrap, self.btn_pause, self._resume_wrap, self.btn_stop):
+                    w.grid_forget()
+                if compact:
+                    for col in range(4):
+                        dock.grid_columnconfigure(col, weight=0, uniform="")
+                    dock.grid_columnconfigure(0, weight=1, uniform="d2")
+                    dock.grid_columnconfigure(1, weight=1, uniform="d2")
+                    self._start_wrap.grid(row=0, column=0, sticky="ew", padx=(8, 4), pady=(8, 4))
+                    self.btn_pause.grid(row=0, column=1, sticky="ew", padx=(4, 8), pady=(8, 4))
+                    self._resume_wrap.grid(row=1, column=0, sticky="ew", padx=(8, 4), pady=(4, 8))
+                    self.btn_stop.grid(row=1, column=1, sticky="ew", padx=(4, 8), pady=(4, 8))
+                else:
+                    for col in range(4):
+                        dock.grid_columnconfigure(col, weight=1, uniform="d4")
+                    dock.grid_columnconfigure(0, weight=2, uniform="")
+                    self._start_wrap.grid(row=0, column=0, sticky="ew", padx=(8, 4), pady=8)
+                    self.btn_pause.grid(row=0, column=1, sticky="ew", padx=4, pady=8)
+                    self._resume_wrap.grid(row=0, column=2, sticky="ew", padx=4, pady=8)
+                    self.btn_stop.grid(row=0, column=3, sticky="ew", padx=(4, 8), pady=8)
+            except Exception:
+                pass
+
+        dock.bind("<Configure>", _reflow_dock, add="+")
+        self._safe_after(20, _reflow_dock)
 
     # =========================================================================
     # INTERACTION & LIVE SYNC HELPERS
@@ -1195,7 +1296,15 @@ class InlineSettingsPanel(ctk.CTkFrame):
             m_min_l = max(1, int(self.ent_mouse_min_lines.get().strip()))
             m_max_l = max(m_min_l, int(self.ent_mouse_max_lines.get().strip()))
         except ValueError:
-            m_min_l, m_max_l = 2, 5
+            m_min_l, m_max_l = 4, 7
+
+        try:
+            demo_min_s = max(1, int(self.ent_demo_min_s.get().strip()))
+            demo_max_s = max(demo_min_s, int(self.ent_demo_max_s.get().strip()))
+        except (ValueError, AttributeError):
+            demo_min_s, demo_max_s = 2, 33
+
+        m_style = self._STYLE_KEY_MAP.get(self.opt_mouse_style.get(), "mixed") if hasattr(self, "opt_mouse_style") else "mixed"
 
         try:
             mx = int(self.ent_mouse_x.get().strip())
@@ -1248,6 +1357,9 @@ class InlineSettingsPanel(ctk.CTkFrame):
         })
         merged.setdefault("mouse", {}).update({
             "movement_profile": m_profile,
+            "natural_style": m_style,
+            "demo_min_seconds": demo_min_s,
+            "demo_max_seconds": demo_max_s,
             "line_interaction": {
                 "enabled": bool(self.chk_mouse_enabled.get()),
                 "min_lines": m_min_l,
@@ -1346,13 +1458,110 @@ class InlineSettingsPanel(ctk.CTkFrame):
             if getattr(self, "_is_destroyed", False):
                 return
             self._safe_after(0, lambda: self._safe_update_test_mouse_btn(
-                text="✔ Natural Move Complete!", state="normal", fg_color="#22C55E"
+                text=" Natural Move Complete!", image=self._icon("checkpoint_ok", "#FFFFFF", 14), state="normal", fg_color="#22C55E"
             ))
             self._safe_after(2000, lambda: self._safe_update_test_mouse_btn(
-                text=" Test Natural Mouse Movement", fg_color="#4F8CFF"
+                text=" Test Natural Mouse Movement", image=self._icon("play", "#FFFFFF", 14), fg_color="#4F8CFF"
             ))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _get_demo_gap_bounds(self):
+        try:
+            mn = max(1, int(self.ent_demo_min_s.get().strip()))
+            mx = max(mn, int(self.ent_demo_max_s.get().strip()))
+            return mn, mx
+        except Exception:
+            return 2, 33
+
+    def _handle_toggle_demo_mouse(self):
+        if getattr(self, "_demo_running", False):
+            self._stop_demo_mouse()
+        else:
+            self._start_demo_mouse()
+
+    def _start_demo_mouse(self):
+        if getattr(self, "_demo_running", False):
+            return
+        self._demo_running = True
+        self._demo_stop_event.clear()
+        try:
+            self.btn_demo_mouse.configure(
+                text=" Stop Demo",
+                image=self._icon("stop", "#FFFFFF", 14),
+                fg_color="#D94343",
+                hover_color="#EF5350"
+            )
+            if hasattr(self, "_demo_wrap"):
+                self._demo_wrap.configure(fg_color="#8C2323")
+        except Exception:
+            pass
+
+        def _update_demo_lbl(msg: str, col: str = "#36CFC9"):
+            if getattr(self, "_is_destroyed", False):
+                return
+            try:
+                if hasattr(self, "lbl_demo_status") and self.lbl_demo_status.winfo_exists():
+                    self.lbl_demo_status.configure(text=msg, text_color=col)
+            except Exception:
+                pass
+
+        def _worker():
+            import random
+            from automation.mouse_controller import mouse_ctrl
+            styles = list(mouse_ctrl.NATURAL_STYLES)
+            while not self._demo_stop_event.is_set() and not getattr(self, "_is_destroyed", False):
+                selected = self._STYLE_KEY_MAP.get(self.opt_mouse_style.get(), "mixed") if hasattr(self, "opt_mouse_style") else "mixed"
+                chosen = selected if selected in styles else random.choice(styles)
+                self._safe_after(0, lambda c=chosen: _update_demo_lbl(f"Moving cursor naturally ({c})...", "#36CFC9"))
+                try:
+                    mouse_ctrl.human_move_random(min_duration=0.35, max_duration=1.15, min_length=90, max_length=520, style=chosen)
+                except Exception:
+                    pass
+                if self._demo_stop_event.is_set() or getattr(self, "_is_destroyed", False):
+                    break
+                mn_s, mx_s = self._get_demo_gap_bounds()
+                gap_s = random.randint(mn_s, mx_s)
+                for rem in range(gap_s, 0, -1):
+                    if self._demo_stop_event.is_set() or getattr(self, "_is_destroyed", False):
+                        break
+                    self._safe_after(0, lambda r=rem: _update_demo_lbl(f"Next random natural move in {r}s...", "#F5B942"))
+                    self._demo_stop_event.wait(1.0)
+
+            self._demo_running = False
+            if not getattr(self, "_is_destroyed", False):
+                self._safe_after(0, self._reset_demo_button_ui)
+
+        threading.Thread(target=_worker, daemon=True, name="DeskPilot-MouseDemo").start()
+
+    def _stop_demo_mouse(self):
+        self._demo_stop_event.set()
+        self._demo_running = False
+        self._reset_demo_button_ui()
+
+    def _reset_demo_button_ui(self):
+        if getattr(self, "_is_destroyed", False):
+            return
+        try:
+            if hasattr(self, "btn_demo_mouse") and self.btn_demo_mouse.winfo_exists():
+                self.btn_demo_mouse.configure(
+                    text=" Start Continuous Demo",
+                    image=self._icon("play", "#FFFFFF", 14),
+                    fg_color="#1899D6",
+                    hover_color="#1CB0F6"
+                )
+            if hasattr(self, "_demo_wrap") and self._demo_wrap.winfo_exists():
+                self._demo_wrap.configure(fg_color="#1175A6")
+            if hasattr(self, "lbl_demo_status") and self.lbl_demo_status.winfo_exists():
+                self.lbl_demo_status.configure(text="Demo stopped • Ready", text_color="#A4ADBD")
+        except Exception:
+            pass
+
+    def destroy(self):
+        self._demo_stop_event.set()
+        self._demo_running = False
+        self._is_destroyed = True
+        super().destroy()
 
     def _handle_pick_mouse_pos(self):
         self._safe_update_pick_btn(text="Move mouse... 2", state="disabled")
@@ -1403,10 +1612,18 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self._set_break_duration(3, 5)
             self.chk_mouse_enabled.select()
             self.ent_mouse_min_lines.delete(0, "end")
-            self.ent_mouse_min_lines.insert(0, "2")
+            self.ent_mouse_min_lines.insert(0, "4")
             self.ent_mouse_max_lines.delete(0, "end")
-            self.ent_mouse_max_lines.insert(0, "5")
+            self.ent_mouse_max_lines.insert(0, "7")
             self.opt_mouse_profile.set("Curved (Human Bezier)")
+            if hasattr(self, "opt_mouse_style"):
+                self.opt_mouse_style.set("Mixed Natural (All)")
+            if hasattr(self, "ent_demo_min_s"):
+                self.ent_demo_min_s.delete(0, "end")
+                self.ent_demo_min_s.insert(0, "2")
+            if hasattr(self, "ent_demo_max_s"):
+                self.ent_demo_max_s.delete(0, "end")
+                self.ent_demo_max_s.insert(0, "33")
             self.ent_mouse_x.delete(0, "end")
             self.ent_mouse_x.insert(0, "600")
             self.ent_mouse_y.delete(0, "end")

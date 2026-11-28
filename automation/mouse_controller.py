@@ -53,6 +53,8 @@ class MouseController:
         w, h = self.get_screen_size()
         return 0 <= x <= w and 0 <= y <= h
 
+    NATURAL_STYLES = ("organic_arc", "subtle_correction", "casual_drift", "asym_glide")
+
     def _build_shape_waypoints(
         self,
         start_x: int,
@@ -65,68 +67,98 @@ class MouseController:
         shape: str
     ):
         """
-        Generate smooth, strictly natural human hand cursor trajectories:
-        - 'natural_arc': classic asymmetric forearm/wrist cubic Bézier sweep with subtle biological tremor
-        - 's_curve': relaxed human course correction across the glide
-        - 'drift_glide': minimum-jerk smooth glide with gentle mid-path hand drift
-        - 'gentle_meander': soft organic arc with natural settle near destination
+        Generate smooth, irregular, strictly non-geometric natural human hand trajectories:
+        - 'organic_arc': asymmetric multi-anchor forearm sweep with uneven curvature
+        - 'subtle_correction': slight off-axis initial aim followed by natural mid-flight adjustment
+        - 'casual_drift': relaxed human sweep with smoothed Brownian directional variation
+        - 'asym_glide': skewed velocity incomplete-arc glide settling cleanly at exact target
+        Never produces circles, semicircles, straight-line interpolation, zig-zags, or infinity loops.
+        Never overshoots or misses destination (endpoints match start & target exactly).
         """
         vec_x = target_x - start_x
         vec_y = target_y - start_y
         dist = max(1.0, math.hypot(vec_x, vec_y))
         norm_x = -vec_y / dist
         norm_y = vec_x / dist
+        ux = vec_x / dist
+        uy = vec_y / dist
+
+        style = (shape or "").strip().lower()
+        if style not in self.NATURAL_STYLES:
+            style = random.choice(self.NATURAL_STYLES)
+
         side = random.choice([-1, 1])
+        # Asymmetric velocity warp (natural human acceleration/deceleration skew)
+        time_skew = random.uniform(0.76, 1.32)
 
+        # Build 4 control points (start -> c1 -> c2 -> target) with style-specific organic asymmetry
+        if style == "subtle_correction":
+            # Initial hand aim drifts slightly sideways before a gentle mid-path course correction
+            lat1 = side * dist * random.uniform(0.11, 0.24)
+            lat2 = -side * dist * random.uniform(0.03, 0.11)
+            f1 = random.uniform(0.28, 0.42)
+            f2 = random.uniform(0.66, 0.80)
+        elif style == "casual_drift":
+            # Uneven incomplete curve with a relaxed forearm bend
+            lat1 = side * dist * random.uniform(0.07, 0.19)
+            lat2 = side * dist * random.uniform(0.09, 0.23)
+            f1 = random.uniform(0.22, 0.36)
+            f2 = random.uniform(0.58, 0.76)
+        elif style == "asym_glide":
+            # Early deeper curve that flattens out gently onto the exact target
+            lat1 = side * dist * random.uniform(0.14, 0.28)
+            lat2 = side * dist * random.uniform(0.02, 0.09)
+            f1 = random.uniform(0.24, 0.35)
+            f2 = random.uniform(0.72, 0.86)
+        else:  # organic_arc
+            lat1 = side * dist * random.uniform(0.09, 0.25)
+            lat2 = side * dist * random.uniform(0.04, 0.17) * random.choice([0.6, 1.0, 1.25])
+            f1 = random.uniform(0.25, 0.39)
+            f2 = random.uniform(0.61, 0.78)
+
+        c1_x = start_x + f1 * vec_x + lat1 * norm_x + random.uniform(-6, 6)
+        c1_y = start_y + f1 * vec_y + lat1 * norm_y + random.uniform(-6, 6)
+        c2_x = start_x + f2 * vec_x + lat2 * norm_x + random.uniform(-5, 5)
+        c2_y = start_y + f2 * vec_y + lat2 * norm_y + random.uniform(-5, 5)
+
+        c1_x = max(12.0, min(w - 12.0, c1_x))
+        c1_y = max(12.0, min(h - 12.0, c1_y))
+        c2_x = max(12.0, min(w - 12.0, c2_x))
+        c2_y = max(12.0, min(h - 12.0, c2_y))
+
+        # Smoothed Brownian low-frequency hand wander (subtle curvature variation, zero excessive shake)
+        raw_dx = [0.0]
+        raw_dy = [0.0]
+        drift_scale = max(1.2, min(7.0, dist * 0.012))
+        cur_dx, cur_dy = 0.0, 0.0
+        for _ in range(num_steps):
+            cur_dx = cur_dx * 0.82 + random.uniform(-drift_scale, drift_scale) * 0.22
+            cur_dy = cur_dy * 0.82 + random.uniform(-drift_scale, drift_scale) * 0.22
+            raw_dx.append(cur_dx)
+            raw_dy.append(cur_dy)
+
+        # Box-smooth the wander & taper strictly to 0 at start (s=0) and exact target (s=1)
         points = []
-        if shape == "drift_glide":
-            dev1 = random.uniform(0.06, 0.18) * dist
-            dev2 = random.uniform(0.04, 0.14) * dist
-            p1_x = max(12, min(w - 12, start_x + 0.28 * vec_x + side * dev1 * norm_x + random.uniform(-8, 8)))
-            p1_y = max(12, min(h - 12, start_y + 0.28 * vec_y + side * dev1 * norm_y + random.uniform(-8, 8)))
-            p2_x = max(12, min(w - 12, start_x + 0.74 * vec_x + side * dev2 * norm_x + random.uniform(-8, 8)))
-            p2_y = max(12, min(h - 12, start_y + 0.74 * vec_y + side * dev2 * norm_y + random.uniform(-8, 8)))
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                u = 1.0 - t
-                bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * target_x
-                by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * target_y
-                tremor = math.sin(s * math.pi)
-                bx += random.uniform(-1.0, 1.0) * tremor
-                by += random.uniform(-1.0, 1.0) * tremor
-                points.append((max(12, min(w - 12, int(round(bx)))), max(12, min(h - 12, int(round(by))))))
+        for i in range(1, num_steps + 1):
+            s = i / float(num_steps)
+            s_skew = s ** time_skew
+            # Smooth minimum-jerk progress along warped time axis (strictly monotonic 0 -> 1, zero overshoot)
+            t = 10 * (s_skew ** 3) - 15 * (s_skew ** 4) + 6 * (s_skew ** 5)
+            u = 1.0 - t
 
-        elif shape == "gentle_meander":
-            amp = max(10.0, min(55.0, dist * random.uniform(0.08, 0.20)))
-            phase = random.uniform(0.0, math.pi)
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                env = math.sin(s * math.pi)
-                drift = side * amp * env * (0.75 + 0.25 * math.sin(math.pi * s + phase))
-                px = start_x + t * vec_x + drift * norm_x + random.uniform(-1.0, 1.0) * env
-                py = start_y + t * vec_y + drift * norm_y + random.uniform(-1.0, 1.0) * env
-                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
+            bx = (u ** 3) * start_x + 3 * (u ** 2) * t * c1_x + 3 * u * (t ** 2) * c2_x + (t ** 3) * target_x
+            by = (u ** 3) * start_y + 3 * (u ** 2) * t * c1_y + 3 * u * (t ** 2) * c2_y + (t ** 3) * target_y
 
-        else:  # s_curve or natural_arc
-            dev1 = random.uniform(0.10, 0.26) * dist
-            dev2 = random.uniform(0.08, 0.22) * dist
-            flip = -0.65 if shape == "s_curve" else 0.78
-            p1_x = max(12, min(w - 12, start_x + 0.32 * vec_x + side * dev1 * norm_x + random.uniform(-10, 10)))
-            p1_y = max(12, min(h - 12, start_y + 0.32 * vec_y + side * dev1 * norm_y + random.uniform(-10, 10)))
-            p2_x = max(12, min(w - 12, start_x + 0.68 * vec_x + flip * side * dev2 * norm_x + random.uniform(-10, 10)))
-            p2_y = max(12, min(h - 12, start_y + 0.68 * vec_y + flip * side * dev2 * norm_y + random.uniform(-10, 10)))
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                u = 1.0 - t
-                bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * target_x
-                by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * target_y
-                tremor = math.sin(s * math.pi)
-                bx += random.uniform(-1.2, 1.2) * tremor
-                by += random.uniform(-1.2, 1.2) * tremor
-                points.append((max(12, min(w - 12, int(round(bx)))), max(12, min(h - 12, int(round(by))))))
+            # Windowed hand variation: peaks gently in middle, fades smoothly to 0 near target
+            taper = math.sin(s * math.pi) ** 1.3
+            lo = max(0, i - 2)
+            hi = min(len(raw_dx), i + 3)
+            sm_dx = sum(raw_dx[lo:hi]) / max(1, hi - lo)
+            sm_dy = sum(raw_dy[lo:hi]) / max(1, hi - lo)
+
+            px = bx + (sm_dx * norm_x + sm_dy * ux * 0.4) * taper
+            py = by + (sm_dx * norm_y + sm_dy * uy * 0.4) * taper
+            points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
 
         return points
 
@@ -139,9 +171,9 @@ class MouseController:
         shape: Optional[str] = None
     ) -> bool:
         """
-        Move the cursor to target (x, y) along a natural human hand trajectory
-        (curved wrist arcs, relaxed S-curves, or gentle minimum-jerk glides)
-        with speed variation and zero mouse clicks.
+        Move the cursor from current position to exact destination (x, y) using
+        irregular, asymmetric natural human trajectories and variable speed.
+        Zero clicks, zero geometric loops, zero destination overshoot.
         """
         if safety.is_emergency_stopped():
             return False
@@ -175,16 +207,17 @@ class MouseController:
                 return True
 
             if duration is None or duration <= 0:
-                # Snappier, brisk random human speed
-                duration = max(0.16, min(0.85, 0.15 + (dist / 1900.0) * 0.34 + random.uniform(-0.03, 0.06)))
+                duration = max(0.18, min(0.92, 0.16 + (dist / 1750.0) * 0.40 + random.uniform(-0.04, 0.08)))
 
-            chosen_shape = shape or random.choice(["natural_arc", "s_curve", "drift_glide", "gentle_meander"])
+            chosen_shape = shape if (shape in self.NATURAL_STYLES) else random.choice(self.NATURAL_STYLES)
             logger.action("MOUSE", f"Human cursor moving ({start_x}, {start_y}) -> ({x}, {y}) [dist: {int(dist)}px, time: {duration:.2f}s, style: {chosen_shape}]")
 
-            num_steps = max(20, int(duration * 95))
+            num_steps = max(22, int(duration * 90))
             step_delay = duration / num_steps
             waypoints = self._build_shape_waypoints(start_x, start_y, x, y, w, h, num_steps, chosen_shape)
 
+            # Varied acceleration & deceleration profile along the trajectory
+            speed_phase = random.uniform(-0.35, 0.35)
             for idx, (curr_x, curr_y) in enumerate(waypoints, start=1):
                 if safety.is_emergency_stopped():
                     safety.reset_hardware_state()
@@ -193,12 +226,13 @@ class MouseController:
                 pyautogui.moveTo(curr_x, curr_y, _pause=False)
 
                 s = idx / float(len(waypoints))
-                speed_envelope = 0.65 + math.sin(s * math.pi) * 0.65
-                step_jitter = random.uniform(-0.0015, 0.0015)
-                actual_step_delay = max(0.001, step_delay / max(0.35, speed_envelope) + step_jitter)
+                s_shifted = max(0.01, min(0.99, s + speed_phase * math.sin(s * math.pi)))
+                speed_envelope = 0.52 + math.sin(s_shifted * math.pi) * 0.78
+                step_jitter = random.uniform(-0.0018, 0.0018)
+                actual_step_delay = max(0.001, step_delay / max(0.32, speed_envelope) + step_jitter)
                 time.sleep(actual_step_delay)
 
-            # Settle onto exact destination coordinate
+            # Settle onto exact destination coordinate (never misses/overshoots)
             pyautogui.moveTo(x, y, _pause=False)
             self.last_target_position = (x, y)
 
@@ -232,10 +266,11 @@ class MouseController:
     @serialized_input
     def human_move_random(
         self,
-        min_duration: float = 0.22,
-        max_duration: float = 0.82,
+        min_duration: float = 0.25,
+        max_duration: float = 0.88,
         min_length: int = 80,
-        max_length: int = 520
+        max_length: int = 520,
+        style: Optional[str] = None
     ) -> bool:
         """
         Move the cursor for a random time and random length in a deeply human way.
@@ -296,7 +331,7 @@ class MouseController:
                 f"Human cursor random motion [seg {seg+1}/{num_segments}]: ~{int(length)}px over {duration:.2f}s to ({target_x}, {target_y})"
             )
 
-            ok = self.human_move_to(target_x, target_y, duration=duration)
+            ok = self.human_move_to(target_x, target_y, duration=duration, shape=style)
             if not ok:
                 return False
 
@@ -304,15 +339,6 @@ class MouseController:
             if seg < num_segments - 1:
                 pause = random.uniform(0.05, 0.25)
                 time.sleep(pause)
-
-        # Occasional micro-correction at the end (humans overshoot then nudge back)
-        if random.random() < 0.30:
-            fx, fy = self.get_position()
-            nudge_x = fx + random.randint(-18, 18)
-            nudge_y = fy + random.randint(-18, 18)
-            nudge_x = max(10, min(w - 10, nudge_x))
-            nudge_y = max(10, min(h - 10, nudge_y))
-            self.human_move_to(nudge_x, nudge_y, duration=random.uniform(0.08, 0.22))
 
         return True
 

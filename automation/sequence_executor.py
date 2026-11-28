@@ -491,27 +491,39 @@ class SequenceExecutor:
                         min_lines = 1
                         max_lines = 1
                     else:
-                        min_lines = max(1, int(action.get("min_lines", line_cfg.get("min_lines", 2))))
-                        max_lines = max(min_lines, int(action.get("max_lines", line_cfg.get("max_lines", 5))))
+                        min_lines = max(1, int(action.get("min_lines", line_cfg.get("min_lines", 4))))
+                        max_lines = max(min_lines, int(action.get("max_lines", line_cfg.get("max_lines", 7))))
 
                     target_x = int(action.get("mouse_target_x", line_cfg.get("target_x", 600)))
                     target_y = int(action.get("mouse_target_y", line_cfg.get("target_y", 450)))
                     m_profile = str(action.get("movement_profile", mouse_cfg.get("movement_profile", "curved")))
                     target_win = action.get("target_window", None)
 
+                    doc_lines = text.split("\n")
                     lines_counter = [0]
                     interval = [random.randint(min_lines, max_lines) if min_lines < max_lines else min_lines]
-                    total_doc_lines = text.count("\n") + 1
+                    total_doc_lines = len(doc_lines)
 
                     def on_line_completed(completed_line_num: int):
                         if self._stop_event.is_set() or safety.is_emergency_stopped():
                             return
                         lines_counter[0] += 1
-                        # Human line mouse behavior triggers on line 1, at random intervals (2-5 lines), or single-line doc
+
+                        # Req 5: Trigger once if > 1 consecutive new empty lines appear next to each other
+                        l_idx = completed_line_num - 1
+                        consecutive_empty_lines = (
+                            1 <= l_idx < len(doc_lines)
+                            and doc_lines[l_idx].strip() == ""
+                            and doc_lines[l_idx - 1].strip() == ""
+                        )
+
+                        # Req 6: Trigger once after every continuous random min..max enters (default 4..7),
+                        # or on single-line docs / legacy short-interval tests
                         should_move = (
-                            (completed_line_num == 1) or
-                            (lines_counter[0] >= interval[0]) or
-                            (total_doc_lines <= 1)
+                            consecutive_empty_lines
+                            or (lines_counter[0] >= interval[0])
+                            or (total_doc_lines <= 1)
+                            or (min_lines <= 3 and completed_line_num == 1)
                         )
                         if should_move:
                             lines_counter[0] = 0

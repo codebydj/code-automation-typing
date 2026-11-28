@@ -307,9 +307,12 @@ class TimingController:
         else:  # slow
             duration = random.uniform(1.98, 2.55)
 
-        # 4. Choose profile, natural human trajectory style, and brief pauses
-        profile = random.choices(["curved", "smooth"], weights=[0.88, 0.12])[0]
-        shape = random.choice(["natural_arc", "s_curve", "drift_glide", "gentle_meander"])
+        # 4. Choose profile, natural organic style, and brief human pauses
+        profile = random.choices(["curved", "smooth"], weights=[0.90, 0.10])[0]
+        from config import load_config
+        cfg_style = str(load_config().get("mouse", {}).get("natural_style", "mixed")).strip().lower()
+        valid_styles = ("organic_arc", "subtle_correction", "casual_drift", "asym_glide")
+        shape = cfg_style if cfg_style in valid_styles else random.choice(valid_styles)
         pre_pause = random.uniform(0.16, 0.26)
         post_pause = random.uniform(0.21, 0.34)
 
@@ -420,11 +423,10 @@ class TimingController:
             total_seconds += min(self.MAX_CHARACTER_DELAY, max(self.MIN_CHARACTER_DELAY, char_delay))
             prev_ch = ch
 
-        # Add mouse movement time: triggers after line 1 and every random 2-5 lines (average ~3.5 lines)
+        # Add mouse movement time: triggers every random 4-7 enters (average ~5.5 lines)
         if mouse_move_enabled and newlines_count > 0:
-            # Average mouse cycle: ~2.0s duration + 0.30s pre-pause + 0.38s post-pause = ~2.68s
-            num_mouse_moves = max(1, int(round(newlines_count / 3.5)))
-            total_seconds += num_mouse_moves * 2.68
+            num_mouse_moves = max(1, int(round(newlines_count / 5.5)))
+            total_seconds += num_mouse_moves * 1.85
 
         # Add random rest pause time based on work time (minutes) or line interval
         if random_pause_enabled:

@@ -20,7 +20,9 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Target-Aware VS Code Alignment:** Safely normalizes IDE auto-indentation across line breaks (including multiline Python brackets like `arr = [1, 2, 3, ...`, `if / elif / else` blocks, nested JavaScript `{ ... }`, HTML `<tag>` trees, CSS, and SQL) using safe `Shift+Tab` column resets and verbatim leading whitespace so code never staircase-drifts.
 
 ### 4. Natural Human Mouse Movement (Zero Clicks)
-- **Realistic Hand Trajectories:** Between configurable line intervals, the cursor glides along natural human hand paths — **Curved Wrist Arcs**, **Smooth S-Curves**, **Relaxed Drift Glides**, and **Gentle Meanders** at energetic randomized speeds without erratic geometric zig-zags or figure-8 loops.
+- **Irregular Organic Hand Trajectories:** Every cursor move starts from the actual pointer location and follows a dynamically generated asymmetric human path (`Organic Wrist Arc`, `Subtle Hand Correction`, `Relaxed Casual Drift`, `Asymmetric Human Glide`) with variable acceleration/deceleration and exact destination settling — avoiding circles, straight lines, zig-zags, and infinity loops.
+- **Enter & Blank-Line Cadence:** Triggers once per line break every **4 to 7 continuous Enters** (customizable in **Settings → Mouse**), plus once automatically when consecutive empty new lines (`\n\n`) appear together.
+- **Continuous Demo Cursor Tester (2–33s):** Built directly into **Settings → Mouse** to continuously test natural cursor styles at customizable `2s–33s` random gaps until you click **Stop**.
 - **100% Non-Destructive:** All clicking, dragging, and scrolling methods are removed from `MouseController` so focus, text selection, and caret placement in your IDE are never disturbed.
 
 ### 5. Clock Completion ETA (`hh:mm AM/PM`) & Live Telemetry

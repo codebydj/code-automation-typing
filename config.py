@@ -64,14 +64,17 @@ DEFAULT_CONFIG = {
     # Mouse Settings (Movement only - clicking, dragging, and scrolling are removed)
     "mouse": {
         "movement_profile": "curved", # "curved", "smooth", "direct"
+        "natural_style": "mixed",     # "mixed", "organic_arc", "subtle_correction", "casual_drift", "asym_glide"
         "move_duration": 0.45,        # Default duration for smooth cursor movement
         "easing": "easeInOutQuad",    # PyAutoGUI easing function name
         "human_like": True,
+        "demo_min_seconds": 2,        # Continuous demo gap min (2s)
+        "demo_max_seconds": 33,       # Continuous demo gap max (33s)
         # Line-interval mouse interaction between lines (Move only, no clicks)
         "line_interaction": {
             "enabled": True,          # Automatically enabled by default
-            "min_lines": 2,           # Minimum lines between mouse actions (random 2-5 lines)
-            "max_lines": 5,           # Maximum lines between mouse actions (random 2-5 lines)
+            "min_lines": 4,           # Minimum continuous enters between mouse moves (random 4-7)
+            "max_lines": 7,           # Maximum continuous enters between mouse moves (random 4-7)
             "target_x": 600,          # Configured safe coordinate X
             "target_y": 450,          # Configured safe coordinate Y
         }

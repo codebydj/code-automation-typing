@@ -45,6 +45,7 @@ from ui.settings_dialog import SettingsDialog
 from ui.history_dialog import HistoryDialog
 from ui.guide_dialog import HowToUseDialog
 from ui.tooltip import attach_tooltip
+from ui.button_styles import make_pill_button, make_tactile_3d_button
 from ui.icons import get_icon, get_app_logo_image, get_window_photo_icon, get_app_ico_path
 
 
@@ -233,15 +234,65 @@ class DeskPilotApp(ctk.CTk):
 
         logger.info("SYSTEM", f"DeskPilot v{APP_VERSION} initialized. Default typing speed: 3 chars/sec.")
 
-    def _apply_app_icons(self):
-        """Apply bundled DJ taskbar (.ico) and titlebar (.png) icons."""
+    def _apply_win32_taskbar_icon(self, ico_path: str):
+        """Force Windows DWM top-level HWND & Taskbar icon via WM_SETICON + LoadImageW."""
+        if sys.platform != "win32" or getattr(self, "_closing", False):
+            return
         try:
+            if not self.winfo_exists():
+                return
+            user32 = ctypes.windll.user32
+            IMAGE_ICON = 1
+            LR_LOADFROMFILE = 0x00000010
+            LR_DEFAULTSIZE = 0x00000040
+            WM_SETICON = 0x0080
+            ICON_SMALL = 0
+            ICON_BIG = 1
+            GA_ROOT = 2
+
+            hicon_big = user32.LoadImageW(None, ico_path, IMAGE_ICON, 48, 48, LR_LOADFROMFILE)
+            if not hicon_big:
+                hicon_big = user32.LoadImageW(None, ico_path, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE)
+            hicon_small = user32.LoadImageW(None, ico_path, IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+
+            inner_hwnd = self.winfo_id()
+            root_hwnd = user32.GetAncestor(inner_hwnd, GA_ROOT) or inner_hwnd
+            for target_hwnd in {inner_hwnd, root_hwnd}:
+                if target_hwnd:
+                    if hicon_small:
+                        user32.SendMessageW(target_hwnd, WM_SETICON, ICON_SMALL, hicon_small)
+                    if hicon_big:
+                        user32.SendMessageW(target_hwnd, WM_SETICON, ICON_BIG, hicon_big)
+        except Exception:
+            pass
+
+    def _apply_app_icons(self):
+        """Apply bundled Windows .ico (photos.ico) on titlebar & taskbar and prevent CTk override."""
+        try:
+            # Prevent CustomTkinter's internal 200ms callback from replacing our custom .ico
+            self._iconbitmap_method_called = True
             ico_path = get_app_ico_path()
-            if ico_path:
-                self.iconbitmap(default=ico_path)
-                self.after(60, lambda p=ico_path: self.iconbitmap(p) if not getattr(self, "_closing", False) and self.winfo_exists() else None)
             self._app_photo_icon = get_window_photo_icon(master=self)
             self.iconphoto(True, self._app_photo_icon)
+            if ico_path:
+                self.iconbitmap(default=ico_path)
+                self.iconbitmap(ico_path)
+                self.after(40, lambda p=ico_path: self._reapply_icons_safe(p))
+                self.after(260, lambda p=ico_path: self._reapply_icons_safe(p))
+                self.after(600, lambda p=ico_path: self._reapply_icons_safe(p))
+        except Exception:
+            pass
+
+    def _reapply_icons_safe(self, ico_path: str):
+        if getattr(self, "_closing", False):
+            return
+        try:
+            if not self.winfo_exists():
+                return
+            self._iconbitmap_method_called = True
+            self.iconbitmap(ico_path)
+            self.iconphoto(True, self._app_photo_icon)
+            self._apply_win32_taskbar_icon(ico_path)
         except Exception:
             pass
 
@@ -335,155 +386,143 @@ class DeskPilotApp(ctk.CTk):
             text_color="#E8ECF4"
         ).pack(side="left", padx=(0, 4))
 
-        # --- 2. File Deck (New, Open, Save, History) ---
-        self.btn_new = ctk.CTkButton(
+        # --- 2. File Deck (New, Open, Save, History — Style 1 clean bordered pill buttons) ---
+        self.btn_new = make_pill_button(
             self.file_deck,
             text=" New",
             image=self._icon("new_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#272D39",
-            hover_color="#323947",
+            fill_color="#1D2330",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            border_width=1,
-            border_color="#343B49",
-            cursor="hand2",
-            width=64,
+            width=70,
             height=34,
-            corner_radius=8,
+            corner_radius=12,
+            border_width=2,
             command=self._handle_new_file
         )
         self.btn_new.pack(side="left", padx=(0, 3))
 
-        self.btn_open = ctk.CTkButton(
+        self.btn_open = make_pill_button(
             self.file_deck,
             text=" Open",
             image=self._icon("open_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#272D39",
-            hover_color="#323947",
+            fill_color="#1D2330",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            cursor="hand2",
-            width=68,
+            width=74,
             height=34,
-            corner_radius=8,
-            border_width=1,
-            border_color="#343B49",
+            corner_radius=12,
+            border_width=2,
             command=self._handle_open_file
         )
         self.btn_open.pack(side="left", padx=2)
 
-        self.btn_save = ctk.CTkButton(
+        self.btn_save = make_pill_button(
             self.file_deck,
             text=" Save",
-            image=self._icon("save_file", "#E8ECF4", 14),
+            image=self._icon("save_file", "#FFFFFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#272D39",
-            hover_color="#323947",
-            text_color="#E8ECF4",
-            cursor="hand2",
-            width=64,
+            fill_color="#24B4FB",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
+            text_color="#FFFFFF",
+            width=70,
             height=34,
-            corner_radius=8,
-            border_width=1,
-            border_color="#343B49",
+            corner_radius=12,
+            border_width=2,
             command=self._handle_save_file
         )
         self.btn_save.pack(side="left", padx=2)
 
-        self.btn_history = ctk.CTkButton(
+        self.btn_history = make_pill_button(
             self.file_deck,
             text=" History",
             image=self._icon("history", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#222733",
-            hover_color="#2E3545",
-            text_color="#E8ECF4",
-            cursor="hand2",
-            width=76,
-            height=34,
-            corner_radius=8,
-            border_width=1,
+            fill_color="#1D2330",
+            hover_color="#0071E2",
             border_color="#343B49",
+            text_color="#E8ECF4",
+            width=82,
+            height=34,
+            corner_radius=12,
+            border_width=2,
             command=self._handle_open_history
         )
         self.btn_history.pack(side="left", padx=(2, 0))
 
         # --- 3. Checkpoint & Continue Stopped Deck ---
-        self.btn_checkpoint = ctk.CTkButton(
+        self.btn_checkpoint = make_pill_button(
             self.checkpoint_deck,
-            text=" Checkpoint: 00:00",
+            text=" Mark: 00:00",
             image=self._icon("checkpoint_ok", "#22C55E", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            fg_color="#1B2B24",
-            hover_color="#23382F",
+            fill_color="#16261F",
+            hover_color="#1E382D",
+            border_color="#22C55E",
             text_color="#22C55E",
-            cursor="hand2",
-            width=138,
+            width=116,
             height=34,
-            corner_radius=8,
-            border_width=1,
-            border_color="#2E5442",
+            corner_radius=12,
+            border_width=2,
             command=self._handle_checkpoint
         )
         self.btn_checkpoint.pack(side="left", padx=(0, 3))
 
         self.btn_clear_checkpoint = ctk.CTkButton(
             self.checkpoint_deck,
-            text="✖",
-            font=ctk.CTkFont(size=12, weight="bold"),
+            text="",
+            image=self._icon("close", "#EF5350", 13),
             fg_color="#2D1D21",
             hover_color="#3B2429",
             text_color="#EF5350",
             cursor="hand2",
-            width=26,
+            width=32,
             height=34,
-            corner_radius=6,
-            border_width=1,
-            border_color="#6E3438",
+            corner_radius=10,
+            border_width=2,
+            border_color="#EF5350",
             command=self._clear_checkpoint
         )
 
-        self.btn_continue_stopped = ctk.CTkButton(
+        # Tactile 3D Uiverse button for Continue Stopped
+        self._continue_wrap, self.btn_continue_stopped = make_tactile_3d_button(
             self.checkpoint_deck,
             text=" Continue",
             image=self._icon("continue", "#A4ADBD", 13),
             compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            fg_color="#222733",
-            hover_color="#2E3545",
+            face_color="#272D39",
+            hover_color="#323947",
+            lip_color="#161A22",
             text_color="#A4ADBD",
-            cursor="hand2",
-            width=92,
+            width=96,
             height=34,
-            corner_radius=8,
-            border_width=1,
-            border_color="#343B49",
+            corner_radius=12,
             state="disabled",
             command=self._handle_continue_stopped
         )
-        self.btn_continue_stopped.pack(side="left", padx=(3, 0))
+        self._continue_wrap.pack(side="left", padx=(3, 0))
 
-        # --- 4. Estimated Time + Wall Clock Finish Deck ---
-        self.btn_est_time = ctk.CTkButton(
+        # --- 4. Single Unified Estimated Time + Wall Clock Finish Badge ---
+        self.btn_est_time = make_pill_button(
             self.est_deck,
-            text=" Est: 00:00:00 · --:--",
-            image=self._icon("clock", "#36CFC9", 14),
+            text=" 00:00:00 · --:--",
+            image=self._icon("clock", "#24B4FB", 14),
             compound="left",
             font=ctk.CTkFont(family="Consolas", size=12, weight="bold"),
-            fg_color="#222733",
-            hover_color="#2B3240",
+            fill_color="#1B2230",
+            hover_color="#243045",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            cursor="hand2",
-            width=180,
+            width=162,
             height=34,
-            corner_radius=8,
-            border_width=1,
-            border_color="#343B49",
+            corner_radius=12,
+            border_width=2,
             command=self._handle_calc_time
         )
         self.btn_est_time.pack(side="left")
@@ -498,7 +537,7 @@ class DeskPilotApp(ctk.CTk):
             pill = ctk.CTkFrame(
                 self.hotkeys_deck,
                 fg_color="#222733",
-                corner_radius=6,
+                corner_radius=8,
                 border_width=1,
                 border_color="#343B49",
                 height=30
@@ -509,7 +548,7 @@ class DeskPilotApp(ctk.CTk):
                 text=hk_label,
                 font=ctk.CTkFont(family="Segoe UI", size=11),
                 text_color="#A4ADBD"
-            ).pack(side="left", padx=(6, 3), pady=2)
+            ).pack(side="left", padx=(5, 2), pady=2)
             ctk.CTkLabel(
                 pill,
                 text=hk_key,
@@ -523,59 +562,53 @@ class DeskPilotApp(ctk.CTk):
             hotkey_pills.append((pill, hk_desc))
 
         # --- 6. Utilities, Guide & Settings Panel Toggle Deck ---
-        self.btn_rest_pause = ctk.CTkButton(
+        self.btn_rest_pause = make_pill_button(
             self.util_deck,
             text=" Rest: ON" if self._random_pause_enabled else " Rest: OFF",
             image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            width=84,
+            width=92,
             height=34,
-            fg_color="#1B2B24" if self._random_pause_enabled else "#272D39",
-            hover_color="#23382F" if self._random_pause_enabled else "#323947",
+            corner_radius=12,
+            border_width=2,
+            fill_color="#16261F" if self._random_pause_enabled else "#1D2330",
+            hover_color="#1E382D" if self._random_pause_enabled else "#2A3242",
             text_color="#22C55E" if self._random_pause_enabled else "#A4ADBD",
-            cursor="hand2",
-            corner_radius=8,
-            border_width=1,
-            border_color="#2E5442" if self._random_pause_enabled else "#343B49",
+            border_color="#22C55E" if self._random_pause_enabled else "#343B49",
             command=self._handle_toggle_rest_pause
         )
         self.btn_rest_pause.pack(side="left", padx=(0, 3))
 
-        self.btn_guide = ctk.CTkButton(
+        self.btn_guide = make_pill_button(
             self.util_deck,
             text=" Guide",
             image=self._icon("help", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            width=72,
+            width=76,
             height=34,
-            fg_color="#222733",
-            hover_color="#2E3545",
+            corner_radius=12,
+            border_width=2,
+            fill_color="#1D2330",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            cursor="hand2",
-            corner_radius=8,
-            border_width=1,
-            border_color="#343B49",
             command=self._handle_open_guide
         )
         self.btn_guide.pack(side="left", padx=(0, 3))
 
-        self.btn_settings = ctk.CTkButton(
+        self.btn_settings = make_pill_button(
             self.util_deck,
             text=" Settings",
-            image=self._icon("settings", "#4F8CFF", 14),
+            image=self._icon("settings", "#FFFFFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            width=90,
+            width=92,
             height=34,
-            fg_color="#272D39",
-            hover_color="#323947",
-            text_color="#E8ECF4",
-            cursor="hand2",
-            corner_radius=8,
-            border_width=1,
-            border_color="#4F8CFF",
+            corner_radius=12,
+            border_width=2,
+            fill_color="#24B4FB",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
+            text_color="#FFFFFF",
             command=self._handle_toggle_settings_panel
         )
         self.btn_settings.pack(side="left")
@@ -657,20 +690,18 @@ class DeskPilotApp(ctk.CTk):
             self.util_deck,
         ]
 
-        pad_x = int(12 * scale)
-        pad_y = int(8 * scale)
-        gap_x = int(8 * scale)
-        gap_y = int(8 * scale)
+        pad_x = int(8 * scale)
+        pad_y = int(6 * scale)
+        gap_x = int(5 * scale)
+        gap_y = int(6 * scale)
         cur_x = pad_x
         cur_y = pad_y
         row_h = int(34 * scale)
 
         for d in decks:
-            req_w = max(d.winfo_reqwidth(), d.winfo_width())
-            req_h = max(d.winfo_reqheight(), d.winfo_height())
-            if req_w > 12:
-                self._deck_cached_sizes[d] = (req_w, max(int(34 * scale), req_h))
-            dw, dh = self._deck_cached_sizes.get(d, (max(80, req_w), int(34 * scale)))
+            d.update_idletasks()
+            dw = max(48, d.winfo_reqwidth())
+            dh = max(int(36 * scale), d.winfo_reqheight())
 
             if cur_x + dw > (w - pad_x) and cur_x > pad_x:
                 cur_x = pad_x
@@ -683,6 +714,19 @@ class DeskPilotApp(ctk.CTk):
 
         new_h_px = cur_y + row_h + pad_y
         self.toolbar.configure(height=new_h_px / scale)
+
+        # Keep statusbar shortcut hints from overlapping progress/elapsed when window is narrow
+        if hasattr(self, "lbl_sb_shortcuts") and hasattr(self, "lbl_sb_sep_right"):
+            try:
+                if w < 1040:
+                    self.lbl_sb_shortcuts.pack_forget()
+                    self.lbl_sb_sep_right.pack_forget()
+                else:
+                    if not self.lbl_sb_shortcuts.winfo_ismapped():
+                        self.lbl_sb_shortcuts.pack(side="right", padx=8)
+                        self.lbl_sb_sep_right.pack(side="right", padx=2)
+            except Exception:
+                pass
 
     # =========================================================================
     # 2. MAIN WORKSPACE (ADJUSTABLE SPLIT: LEFT CODE EDITOR | RIGHT SETTINGS)
@@ -853,23 +897,25 @@ class DeskPilotApp(ctk.CTk):
             pady=2
         ).pack(side="right", padx=(8, 14), pady=4)
 
-        # Shortcut hints with keyboard icon
-        ctk.CTkLabel(
+        # Shortcut hints with keyboard icon (auto-hidden when narrow to prevent overlap)
+        self.lbl_sb_shortcuts = ctk.CTkLabel(
             self.statusbar,
             text=" F5 Start · F6 Pause · F7 Resume · F8 Stop",
             image=self._icon("keyboard", "#A4ADBD", 14),
             compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=12),
             text_color="#A4ADBD"
-        ).pack(side="right", padx=8)
+        )
+        self.lbl_sb_shortcuts.pack(side="right", padx=8)
 
-        ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=12), text_color="#343B49").pack(side="right", padx=2)
+        self.lbl_sb_sep_right = ctk.CTkLabel(self.statusbar, text="│", font=ctk.CTkFont(size=12), text_color="#343B49")
+        self.lbl_sb_sep_right.pack(side="right", padx=2)
 
-        # Segment 4: Estimated remaining time & elapsed time with clock icon
+        # Segment 4: Elapsed timer only (Estimated time stays unified in Top Toolbar)
         self.lbl_sb_time = ctk.CTkLabel(
             self.statusbar,
-            text=" Time: 00:00:00 • Elapsed: 00:00:00",
-            image=self._icon("clock", "#36CFC9", 14),
+            text=" Elapsed: 00:00:00",
+            image=self._icon("timer", "#36CFC9", 14),
             compound="left",
             font=ctk.CTkFont(family="Consolas", size=12),
             text_color="#E8ECF4"
@@ -890,16 +936,13 @@ class DeskPilotApp(ctk.CTk):
             self._ui_actions.put(lambda: self._update_ui_state(state_enum))
 
         def on_countdown(secs):
-            rem_str = getattr(self, "_cached_est_remaining", "00:00:00")
             self._ui_actions.put(lambda: (
                 self.lbl_sb_status.configure(
                     text=f" Countdown: {secs}s (Switch to target window)",
                     image=self._icon("dot", "#F5B942", 12),
                     text_color="#F5B942"
                 ),
-                self.lbl_sb_time.configure(
-                    text=f" Time: {rem_str} • Elapsed: 00:00:00"
-                )
+                self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
             ))
 
         def on_progress(current_step, total_steps, pct):
@@ -993,9 +1036,10 @@ class DeskPilotApp(ctk.CTk):
         rem_secs = int(tot_secs * max(0.0, 1.0 - (char_idx / tot_chars)))
         from automation.timing_controller import timing_controller
         finish_clock = timing_controller.format_completion_clock(rem_secs)
+        self.btn_est_time.configure(text=f" {rem_time} · {finish_clock}")
         self.lbl_sb_lines.configure(text=f"Line: {line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: {pct:.1f}% ({char_idx} / {total_chars} chars)")
-        self.lbl_sb_time.configure(text=f" Time: {rem_time} (Ends {finish_clock}) • Elapsed: {el_time}")
+        self.lbl_sb_time.configure(text=f" Elapsed: {el_time}")
         if self._is_difficulty_mode() and cat and executor.get_state() == ExecutionState.RUNNING:
             disp_c = repr(ch)[1:-1] if ch else ""
             self.lbl_sb_status.configure(
@@ -1005,24 +1049,34 @@ class DeskPilotApp(ctk.CTk):
             )
         self.panel_editor.show_typing_pointer(line, col, ch)
 
+    @staticmethod
+    def _set_tactile_colors(btn, face: str, hover: str, lip: str, text_color: str = "#FFFFFF", **extra):
+        btn.configure(fg_color=face, hover_color=hover, text_color=text_color, **extra)
+        wrap = getattr(btn, "_tactile_wrapper", None)
+        if wrap is not None:
+            try:
+                wrap.configure(fg_color=lip)
+            except Exception:
+                pass
+
     def _update_ui_state(self, state: ExecutionState):
         """Synchronize action dock buttons and status text based on execution state."""
         if state == ExecutionState.RUNNING:
-            self.btn_start.configure(state="disabled", fg_color="#2A4069")
-            self.btn_pause.configure(state="normal", fg_color="#272D39", hover_color="#323947", text_color="#E8ECF4")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42", text_color="#A4ADBD")
-            self.btn_stop.configure(state="normal", fg_color="#993232", hover_color="#B73C3C", text_color="#FFFFFF")
+            self._set_tactile_colors(self.btn_start, "#1F354D", "#1F354D", "#142230", "#7D95B0", state="disabled")
+            self.btn_pause.configure(state="normal", fg_color="#1D2330", hover_color="#0071E2", border_color="#24B4FB", text_color="#E8ECF4")
+            self._set_tactile_colors(self.btn_resume, "#1D2A42", "#1D2A42", "#141D2E", "#7D8FA6", text=" Resume", state="disabled")
+            self.btn_stop.configure(state="normal", fg_color="#D94343", hover_color="#EF5350", border_color="#EF5350", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=" Typing...",
-                image=self._icon("dot", "#4F8CFF", 12),
+                image=self._icon("dot", "#24B4FB", 12),
                 text_color="#E8ECF4"
             )
 
         elif state == ExecutionState.REST_PAUSED:
-            self.btn_start.configure(state="disabled", fg_color="#2A4069")
-            self.btn_pause.configure(state="disabled", fg_color="#272D39")
-            self.btn_resume.configure(state="normal", text=" Skip Rest", fg_color="#4F8CFF", hover_color="#3B7BE8", text_color="#FFFFFF")
-            self.btn_stop.configure(state="normal", fg_color="#993232", hover_color="#B73C3C", text_color="#FFFFFF")
+            self._set_tactile_colors(self.btn_start, "#1F354D", "#1F354D", "#142230", "#7D95B0", state="disabled")
+            self.btn_pause.configure(state="disabled", fg_color="#222733", border_color="#343B49", text_color="#A4ADBD")
+            self._set_tactile_colors(self.btn_resume, "#1899D6", "#1CB0F6", "#1175A6", "#FFFFFF", text=" Skip Rest", state="normal")
+            self.btn_stop.configure(state="normal", fg_color="#D94343", hover_color="#EF5350", border_color="#EF5350", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=" Rest Pause: auto-resuming... [F7 to Skip]",
                 image=self._icon("dot", "#F5B942", 12),
@@ -1032,16 +1086,16 @@ class DeskPilotApp(ctk.CTk):
                 threading.Thread(target=self._play_chime, args=("rest",), daemon=True).start()
 
         elif state == ExecutionState.COUNTDOWN:
-            self.btn_start.configure(state="disabled", fg_color="#2A4069")
-            self.btn_pause.configure(state="disabled", fg_color="#272D39")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42")
-            self.btn_stop.configure(state="normal", fg_color="#993232", text_color="#FFFFFF")
+            self._set_tactile_colors(self.btn_start, "#1F354D", "#1F354D", "#142230", "#7D95B0", state="disabled")
+            self.btn_pause.configure(state="disabled", fg_color="#222733", border_color="#343B49", text_color="#A4ADBD")
+            self._set_tactile_colors(self.btn_resume, "#1D2A42", "#1D2A42", "#141D2E", "#7D8FA6", text=" Resume", state="disabled")
+            self.btn_stop.configure(state="normal", fg_color="#D94343", hover_color="#EF5350", border_color="#EF5350", text_color="#FFFFFF")
 
         elif state == ExecutionState.PAUSED:
-            self.btn_start.configure(state="disabled", fg_color="#2A4069")
-            self.btn_pause.configure(state="disabled", fg_color="#272D39")
-            self.btn_resume.configure(state="normal", text=" Resume", fg_color="#4F8CFF", hover_color="#3B7BE8", text_color="#FFFFFF")
-            self.btn_stop.configure(state="normal", fg_color="#993232", text_color="#FFFFFF")
+            self._set_tactile_colors(self.btn_start, "#1F354D", "#1F354D", "#142230", "#7D95B0", state="disabled")
+            self.btn_pause.configure(state="disabled", fg_color="#222733", border_color="#343B49", text_color="#A4ADBD")
+            self._set_tactile_colors(self.btn_resume, "#1899D6", "#1CB0F6", "#1175A6", "#FFFFFF", text=" Resume", state="normal")
+            self.btn_stop.configure(state="normal", fg_color="#D94343", hover_color="#EF5350", border_color="#EF5350", text_color="#FFFFFF")
             self.lbl_sb_status.configure(
                 text=f" Automation Paused at Line {self._last_typed_line}",
                 image=self._icon("dot", "#F5B942", 12),
@@ -1049,10 +1103,10 @@ class DeskPilotApp(ctk.CTk):
             )
 
         else:  # IDLE, STOPPED, COMPLETED, EMERGENCY_STOPPED
-            self.btn_start.configure(state="normal", fg_color="#4F8CFF", hover_color="#3B7BE8")
-            self.btn_pause.configure(state="disabled", fg_color="#272D39", text_color="#E8ECF4")
-            self.btn_resume.configure(state="disabled", text=" Resume", fg_color="#1D2A42", text_color="#E8ECF4")
-            self.btn_stop.configure(state="disabled", fg_color="#2D1D21", text_color="#EF5350")
+            self._set_tactile_colors(self.btn_start, "#1899D6", "#1CB0F6", "#1175A6", "#FFFFFF", state="normal")
+            self.btn_pause.configure(state="disabled", fg_color="#222733", border_color="#343B49", text_color="#A4ADBD")
+            self._set_tactile_colors(self.btn_resume, "#1D2A42", "#1D2A42", "#141D2E", "#A4ADBD", text=" Resume", state="disabled")
+            self.btn_stop.configure(state="disabled", fg_color="#2D1D21", border_color="#6E3438", text_color="#EF5350")
 
             self.panel_editor.clear_typing_pointer()
 
@@ -1262,8 +1316,10 @@ class DeskPilotApp(ctk.CTk):
         self._cached_total_chars = tot_chars
         self._cached_total_seconds = tot_secs
 
-        # Display remaining time immediately at working start
-        self.lbl_sb_time.configure(text=f" Time: {est_str} • Elapsed: 00:00:00")
+        # Display elapsed & single toolbar Est badge cleanly at working start
+        start_finish = timing_controller.format_completion_clock(tot_secs)
+        self.btn_est_time.configure(text=f" {est_str} · {start_finish}")
+        self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
         self.lbl_sb_lines.configure(text=f"Line: {curr_line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: 0.0% ({start_char_idx} / {tot_chars} chars)")
 
@@ -1379,12 +1435,12 @@ class DeskPilotApp(ctk.CTk):
         self.checkpoint_char_index = None
         self.checkpoint_line = None
         self.btn_checkpoint.configure(
-            text=" Checkpoint: 00:00",
+            text=" Mark: 00:00",
             image=self._icon("checkpoint_ok", "#22C55E", 14),
-            fg_color="#1B2B24",
-            hover_color="#23382F",
+            fg_color="#16261F",
+            hover_color="#1E382D",
             text_color="#22C55E",
-            border_color="#2E5442"
+            border_color="#22C55E"
         )
         self.btn_clear_checkpoint.pack_forget()
         self.lbl_sb_status.configure(
@@ -1554,23 +1610,26 @@ class DeskPilotApp(ctk.CTk):
         if code and 0 < idx < len(code) and ln:
             self.btn_continue_stopped.configure(
                 state="normal",
-                text=f" Continue L{ln}",
+                text=f" Resume L{ln}",
                 image=self._icon("continue", "#FFFFFF", 13),
-                fg_color="#382A16",
-                hover_color="#4E3A1E",
-                text_color="#F5B942",
-                border_color="#F5B942",
+                fg_color="#1899D6",
+                hover_color="#1CB0F6",
+                text_color="#FFFFFF",
             )
+            if hasattr(self, "_continue_wrap"):
+                self._continue_wrap.configure(fg_color="#1175A6")
         else:
             self.btn_continue_stopped.configure(
                 state="disabled",
                 text=" Continue",
-                image=self._icon("continue", "#A4ADBD", 13),
-                fg_color="#222733",
-                hover_color="#2E3545",
+                image=self._icon("continue", "#A4ADBD", 14),
+                fg_color="#272D39",
+                hover_color="#323947",
                 text_color="#A4ADBD",
-                border_color="#343B49",
             )
+            if hasattr(self, "_continue_wrap"):
+                self._continue_wrap.configure(fg_color="#161A22")
+        self._schedule_navbar_reflow()
 
     def _handle_continue_stopped(self):
         """Continue automation directly from the last stopped line/character."""
@@ -1841,12 +1900,27 @@ class DeskPilotApp(ctk.CTk):
         finish_clock = timing_controller.format_completion_clock(tot_secs) if code.strip() else "--:--"
         self._cached_est_seconds_idle = tot_secs
         self._cached_est_str_idle = est_time_str
-        self.btn_est_time.configure(text=f" Est: {est_time_str} · {finish_clock}")
+        self.btn_est_time.configure(text=f" {est_time_str} · {finish_clock}")
 
         if executor.get_state() in (ExecutionState.IDLE, ExecutionState.STOPPED):
             self.lbl_sb_lines.configure(text=f"Line: 1 / {max(1, lines)}")
             self.lbl_sb_progress.configure(text=f"Progress: 0.0% (0 / {chars} chars)")
-            self.lbl_sb_time.configure(text=f" Time: {est_time_str} (Ends {finish_clock}) • Elapsed: 00:00:00")
+            self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
+        self._schedule_navbar_reflow()
+
+    def _schedule_navbar_reflow(self):
+        if getattr(self, "_closing", False):
+            return
+        if getattr(self, "_navbar_reflow_timer", None):
+            try:
+                self.after_cancel(self._navbar_reflow_timer)
+            except Exception:
+                pass
+        try:
+            if self.winfo_exists():
+                self._navbar_reflow_timer = self.after(15, self._reflow_navbar)
+        except Exception:
+            pass
 
     def _schedule_clock_refresh(self):
         """Keep predicted AM/PM completion clock fresh every 20 seconds when idle."""
@@ -1859,8 +1933,7 @@ class DeskPilotApp(ctk.CTk):
             if code.strip():
                 from automation.timing_controller import timing_controller
                 finish_clock = timing_controller.format_completion_clock(tot_secs)
-                self.btn_est_time.configure(text=f" Est: {est_str} · {finish_clock}")
-                self.lbl_sb_time.configure(text=f" Time: {est_str} (Ends {finish_clock}) • Elapsed: 00:00:00")
+                self.btn_est_time.configure(text=f" {est_str} · {finish_clock}")
         self._clock_refresh_after_id = self.after(20000, self._schedule_clock_refresh)
 
     # =========================================================================
@@ -1897,14 +1970,19 @@ class DeskPilotApp(ctk.CTk):
         self._ui_actions.put(cmd)
 
     def _drain_ui_actions(self):
-        """Process queued thread-safe UI actions."""
+        """Process queued thread-safe UI actions cleanly without failing on shutdown/Ctrl+C."""
+        if getattr(self, "_closing", False):
+            return
         while True:
             try:
                 action = self._ui_actions.get_nowait()
             except queue.Empty:
                 break
             try:
-                if action == "start":
+                if action == "close":
+                    self._on_close()
+                    return
+                elif action == "start":
                     self._handle_start_automation()
                 elif action == "pause":
                     self._handle_pause_automation()
@@ -1918,11 +1996,18 @@ class DeskPilotApp(ctk.CTk):
                     self._handle_checkpoint()
                 elif callable(action):
                     action()
+            except KeyboardInterrupt:
+                self._on_close()
+                return
             except Exception as exc:
                 logger.error_detailed("UI", f"Queued UI action failed: {exc}", error_type=type(exc).__name__)
 
-        if not self._closing and self.winfo_exists():
-            self._ui_drain_after_id = self.after(16, self._drain_ui_actions)
+        if not self._closing:
+            try:
+                if self.winfo_exists():
+                    self._ui_drain_after_id = self.after(16, self._drain_ui_actions)
+            except (tk.TclError, KeyboardInterrupt, RuntimeError):
+                pass
 
     # =========================================================================
     # 8. BACKWARD-COMPATIBILITY METHODS (UNIT TEST COMPATIBILITY)
@@ -2065,11 +2150,31 @@ class DeskPilotApp(ctk.CTk):
 
 
 def main():
+    import signal
     app = DeskPilotApp()
+
+    def _sigint_handler(_sig, _frame):
+        try:
+            app._closing = True
+            app._ui_actions.put("close")
+            app.quit()
+        except Exception:
+            pass
+
+    try:
+        signal.signal(signal.SIGINT, _sigint_handler)
+    except Exception:
+        pass
+
     try:
         app.mainloop()
-    except KeyboardInterrupt:
-        app._on_close()
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    finally:
+        try:
+            app._on_close()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
