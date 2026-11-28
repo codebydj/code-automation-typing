@@ -19,8 +19,8 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 ### 3. VS Code & Multi-Language Auto-Indent Alignment
 - **Target-Aware VS Code Alignment:** Safely normalizes IDE auto-indentation across line breaks (including multiline Python brackets like `arr = [1, 2, 3, ...`, `if / elif / else` blocks, nested JavaScript `{ ... }`, HTML `<tag>` trees, CSS, and SQL) using safe `Shift+Tab` column resets and verbatim leading whitespace so code never staircase-drifts.
 
-### 4. Multi-Shape Natural Mouse Movement (Zero Clicks)
-- **Varied Organic Shapes:** Between configurable line intervals, the cursor travels along varied natural paths — **House-Fly meanders**, **Zig-Zag darts**, **Infinity (Figure-8) loops**, **S-curves**, and **Curved Bézier waves** at energetic randomized speeds.
+### 4. Natural Human Mouse Movement (Zero Clicks)
+- **Realistic Hand Trajectories:** Between configurable line intervals, the cursor glides along natural human hand paths — **Curved Wrist Arcs**, **Smooth S-Curves**, **Relaxed Drift Glides**, and **Gentle Meanders** at energetic randomized speeds without erratic geometric zig-zags or figure-8 loops.
 - **100% Non-Destructive:** All clicking, dragging, and scrolling methods are removed from `MouseController` so focus, text selection, and caret placement in your IDE are never disturbed.
 
 ### 5. Clock Completion ETA (`hh:mm AM/PM`) & Live Telemetry

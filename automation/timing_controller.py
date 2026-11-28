@@ -307,9 +307,9 @@ class TimingController:
         else:  # slow
             duration = random.uniform(1.98, 2.55)
 
-        # 4. Choose profile, random organic trajectory shape, and brief pauses
+        # 4. Choose profile, natural human trajectory style, and brief pauses
         profile = random.choices(["curved", "smooth"], weights=[0.88, 0.12])[0]
-        shape = random.choice(["house_fly", "zigzag", "infinity", "bezier_wave", "s_curve"])
+        shape = random.choice(["natural_arc", "s_curve", "drift_glide", "gentle_meander"])
         pre_pause = random.uniform(0.16, 0.26)
         post_pause = random.uniform(0.21, 0.34)
 

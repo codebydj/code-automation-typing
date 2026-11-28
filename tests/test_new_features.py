@@ -5,7 +5,7 @@ Covers:
   2. Template selector removal & header button tooltips.
   3. Wall-clock completion ETA formatting (hh:mm AM/PM) & UI badges.
   4. Python (home.txt pattern) & Multi-Language VS Code alignment without backspace/drift.
-  5. Multi-shape natural mouse paths (house_fly, zigzag, infinity, bezier_wave, s_curve) & faster speed.
+  5. Natural human mouse paths (natural_arc, s_curve, drift_glide, gentle_meander) without zig-zag or infinity loops.
   6. Asynchronous non-blocking highlighting & large-file set_code responsiveness.
   7. Session history persistence (unsaved drafts + stopped line highlight + Continue feature).
   8. Interactive HowToUseDialog & HistoryDialog UI instantiation and cleanup.
@@ -104,8 +104,9 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         self.assertEqual("".join(typed_html), html_sample)
 
     def test_mouse_varied_shapes_stay_in_bounds_and_never_click(self):
-        """Verify house_fly, zigzag, infinity, s_curve, bezier_wave shapes generate bounded points without clicks."""
-        for shape in ("house_fly", "zigzag", "infinity", "s_curve", "bezier_wave"):
+        """Verify natural human mouse movement styles generate bounded points without zig-zag or infinity loops."""
+        natural_styles = ("natural_arc", "s_curve", "drift_glide", "gentle_meander")
+        for shape in natural_styles:
             pts = mouse_ctrl._build_shape_waypoints(200, 200, 1200, 750, 1920, 1080, 45, shape)
             self.assertEqual(len(pts), 45)
             for px, py in pts:
@@ -113,14 +114,15 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
                 self.assertLessEqual(px, 1908)
                 self.assertGreaterEqual(py, 12)
                 self.assertLessEqual(py, 1068)
-            # Non-linear deviation must exist for organic shapes
             xs = {p[0] for p in pts}
             ys = {p[1] for p in pts}
             self.assertGreater(len(xs), 10)
             self.assertGreater(len(ys), 10)
 
-        step = timing_controller.generate_line_mouse_step(500, 500, 1920, 1080)
-        self.assertIn(step.get("shape"), ("house_fly", "zigzag", "infinity", "bezier_wave", "s_curve"))
+        for _ in range(30):
+            step = timing_controller.generate_line_mouse_step(500, 500, 1920, 1080)
+            self.assertIn(step.get("shape"), natural_styles)
+            self.assertNotIn(step.get("shape"), ("zigzag", "infinity", "house_fly"))
 
     def test_history_manager_persists_unsaved_drafts_and_stopped_line(self):
         """Verify HistoryManager persists unsaved pasted code, stopped char/line, and survives reload."""

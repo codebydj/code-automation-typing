@@ -84,11 +84,11 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "mouse_shapes",
-        "title": "7. Multi-Shape Natural Mouse Motion",
+        "title": "7. Natural Human Mouse Motion",
         "subtitle": "Settings → Mouse Tab",
         "details": (
             "• Zero Clicks Guaranteed: DeskPilot never clicks, scrolls, or drags so your IDE focus never breaks.\n"
-            "• Varied Speeds & Shapes: Randomly chooses House-Fly fluttering curves, Zig-Zag darts, Figure-8 Infinity loops, and organic Bézier arcs in varied directions and safe screen margins."
+            "• Natural Human Trajectories: Randomly chooses relaxed curved wrist arcs, gentle S-curve adjustments, and natural minimum-jerk hand glides across varied directions and safe screen margins."
         ),
         "anim": "mouse_shapes",
     },
@@ -305,25 +305,23 @@ class HowToUseDialog(ctk.CTkToplevel):
         anim_kind = GUIDE_STEPS[self._current_step]["anim"]
 
         if anim_kind == "mouse_shapes":
-            # Animate cycling through House-Fly, Zig-Zag, and Infinity figure-8 trails
+            # Animate cycling through natural human wrist arcs, S-curve adjustments, and relaxed drift glides
             mode = (t // 55) % 3
             cx, cy = w * 0.5, h * 0.54
-            names = ["House-Fly Organic Loop", "Zig-Zag Rapid Dart", "Infinity Figure-8 Flow"]
-            c.create_text(w * 0.5, 20, text=f"Random Shape Demo: {names[mode]} (Zero Clicks)", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+            names = ["Natural Wrist Arc", "Smooth S-Curve Glide", "Relaxed Hand Drift"]
+            c.create_text(w * 0.5, 20, text=f"Natural Motion Demo: {names[mode]} (Zero Clicks)", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
             pts = []
             max_i = (t % 55) + 4
             for i in range(max_i):
                 u = i / 55.0
-                if mode == 0:  # house fly fluttering swirls
-                    px = 50 + (w - 100) * u + math.sin(u * 14) * 32 + math.cos(u * 23) * 14
-                    py = cy + math.cos(u * 11) * 46 + math.sin(u * 19) * 18
-                elif mode == 1:  # zig-zag rapid dart
-                    px = 50 + (w - 100) * u
-                    py = cy + (1 if int(u * 8) % 2 == 0 else -1) * 42 * (1.0 - abs(2 * ((u * 8) % 1) - 1))
-                else:  # infinity figure-8
-                    ang = u * 2 * math.pi
-                    px = cx + math.sin(ang) * (w * 0.34)
-                    py = cy + math.sin(2 * ang) * 52
+                prog = 10 * (u ** 3) - 15 * (u ** 4) + 6 * (u ** 5)
+                px = 55 + (w - 110) * prog
+                if mode == 0:  # gentle single-sided wrist arc
+                    py = cy - math.sin(u * math.pi) * 44
+                elif mode == 1:  # natural S-curve hand correction
+                    py = cy + math.sin(u * 2.0 * math.pi) * 28
+                else:  # relaxed minimum-jerk drift glide
+                    py = cy + math.sin(u * math.pi) * 32
                 pts.append((px, py))
             for i in range(1, len(pts)):
                 c.create_line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], fill="#4F8CFF", width=2)

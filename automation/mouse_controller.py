@@ -65,11 +65,11 @@ class MouseController:
         shape: str
     ):
         """
-        Generate smooth, varied natural motion points across organic shapes:
-        - 'house_fly': meandering flutter loops with multi-frequency deviation
-        - 'zigzag': asymmetric diagonal darting oscillations converging on target
-        - 'infinity': oblique figure-8 Lissajous swirl en route to destination
-        - 's_curve' / 'bezier_wave': non-uniform asymmetric Bézier arcs
+        Generate smooth, strictly natural human hand cursor trajectories:
+        - 'natural_arc': classic asymmetric forearm/wrist cubic Bézier sweep with subtle biological tremor
+        - 's_curve': relaxed human course correction across the glide
+        - 'drift_glide': minimum-jerk smooth glide with gentle mid-path hand drift
+        - 'gentle_meander': soft organic arc with natural settle near destination
         """
         vec_x = target_x - start_x
         vec_y = target_y - start_y
@@ -79,62 +79,13 @@ class MouseController:
         side = random.choice([-1, 1])
 
         points = []
-        if shape == "house_fly":
-            f1 = random.uniform(2.2, 3.6)
-            f2 = random.uniform(4.2, 6.2)
-            amp = max(24.0, min(140.0, dist * random.uniform(0.18, 0.36)))
-            phase = random.uniform(0, math.pi * 2)
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                env = math.sin(s * math.pi)
-                lateral = side * amp * env * (0.65 * math.sin(2 * math.pi * f1 * s + phase) + 0.35 * math.cos(2 * math.pi * f2 * s))
-                forward_flutter = (amp * 0.25) * env * math.sin(2 * math.pi * (f1 * 1.4) * s)
-                px = start_x + t * vec_x + lateral * norm_x + forward_flutter * (vec_x / dist)
-                py = start_y + t * vec_y + lateral * norm_y + forward_flutter * (vec_y / dist)
-                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
-
-        elif shape == "zigzag":
-            cycles = random.choice([3, 4, 5])
-            amp = max(20.0, min(110.0, dist * random.uniform(0.14, 0.28)))
-            tilt = random.uniform(-0.25, 0.25)
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                env = math.sin(s * math.pi)
-                tri = 2.0 * abs(2.0 * ((s * cycles) % 1.0) - 1.0) - 1.0
-                # Soften corners slightly while preserving crisp zig-zag darts
-                lateral = side * amp * env * (tri * 0.78 + 0.22 * math.sin(s * cycles * math.pi))
-                px = start_x + (t + tilt * env * 0.08) * vec_x + lateral * norm_x
-                py = start_y + (t - tilt * env * 0.08) * vec_y + lateral * norm_y
-                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
-
-        elif shape == "infinity":
-            rx = max(35.0, min(160.0, dist * random.uniform(0.24, 0.42)))
-            ry = max(25.0, min(115.0, rx * random.uniform(0.55, 0.85)))
-            twist = random.uniform(-0.6, 0.6)
-            cos_tw, sin_tw = math.cos(twist), math.sin(twist)
-            for i in range(1, num_steps + 1):
-                s = i / float(num_steps)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-                env = math.sin(s * math.pi)
-                ang = s * 2.0 * math.pi
-                lx = math.sin(ang) * rx * env
-                ly = math.sin(2.0 * ang) * ry * env * side
-                ox = lx * cos_tw - ly * sin_tw
-                oy = lx * sin_tw + ly * cos_tw
-                px = start_x + t * vec_x + ox
-                py = start_y + t * vec_y + oy
-                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
-
-        else:  # s_curve or bezier_wave
-            dev1 = random.uniform(0.14, 0.34) * dist
-            dev2 = random.uniform(0.12, 0.30) * dist
-            flip = -1 if shape == "s_curve" else 1
-            p1_x = max(12, min(w - 12, start_x + 0.32 * vec_x + side * dev1 * norm_x + random.uniform(-14, 14)))
-            p1_y = max(12, min(h - 12, start_y + 0.32 * vec_y + side * dev1 * norm_y + random.uniform(-14, 14)))
-            p2_x = max(12, min(w - 12, start_x + 0.68 * vec_x + flip * side * dev2 * norm_x + random.uniform(-14, 14)))
-            p2_y = max(12, min(h - 12, start_y + 0.68 * vec_y + flip * side * dev2 * norm_y + random.uniform(-14, 14)))
+        if shape == "drift_glide":
+            dev1 = random.uniform(0.06, 0.18) * dist
+            dev2 = random.uniform(0.04, 0.14) * dist
+            p1_x = max(12, min(w - 12, start_x + 0.28 * vec_x + side * dev1 * norm_x + random.uniform(-8, 8)))
+            p1_y = max(12, min(h - 12, start_y + 0.28 * vec_y + side * dev1 * norm_y + random.uniform(-8, 8)))
+            p2_x = max(12, min(w - 12, start_x + 0.74 * vec_x + side * dev2 * norm_x + random.uniform(-8, 8)))
+            p2_y = max(12, min(h - 12, start_y + 0.74 * vec_y + side * dev2 * norm_y + random.uniform(-8, 8)))
             for i in range(1, num_steps + 1):
                 s = i / float(num_steps)
                 t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
@@ -142,8 +93,39 @@ class MouseController:
                 bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * target_x
                 by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * target_y
                 tremor = math.sin(s * math.pi)
-                bx += random.uniform(-1.5, 1.5) * tremor
-                by += random.uniform(-1.5, 1.5) * tremor
+                bx += random.uniform(-1.0, 1.0) * tremor
+                by += random.uniform(-1.0, 1.0) * tremor
+                points.append((max(12, min(w - 12, int(round(bx)))), max(12, min(h - 12, int(round(by))))))
+
+        elif shape == "gentle_meander":
+            amp = max(10.0, min(55.0, dist * random.uniform(0.08, 0.20)))
+            phase = random.uniform(0.0, math.pi)
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                env = math.sin(s * math.pi)
+                drift = side * amp * env * (0.75 + 0.25 * math.sin(math.pi * s + phase))
+                px = start_x + t * vec_x + drift * norm_x + random.uniform(-1.0, 1.0) * env
+                py = start_y + t * vec_y + drift * norm_y + random.uniform(-1.0, 1.0) * env
+                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
+
+        else:  # s_curve or natural_arc
+            dev1 = random.uniform(0.10, 0.26) * dist
+            dev2 = random.uniform(0.08, 0.22) * dist
+            flip = -0.65 if shape == "s_curve" else 0.78
+            p1_x = max(12, min(w - 12, start_x + 0.32 * vec_x + side * dev1 * norm_x + random.uniform(-10, 10)))
+            p1_y = max(12, min(h - 12, start_y + 0.32 * vec_y + side * dev1 * norm_y + random.uniform(-10, 10)))
+            p2_x = max(12, min(w - 12, start_x + 0.68 * vec_x + flip * side * dev2 * norm_x + random.uniform(-10, 10)))
+            p2_y = max(12, min(h - 12, start_y + 0.68 * vec_y + flip * side * dev2 * norm_y + random.uniform(-10, 10)))
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                u = 1.0 - t
+                bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * target_x
+                by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * target_y
+                tremor = math.sin(s * math.pi)
+                bx += random.uniform(-1.2, 1.2) * tremor
+                by += random.uniform(-1.2, 1.2) * tremor
                 points.append((max(12, min(w - 12, int(round(bx)))), max(12, min(h - 12, int(round(by))))))
 
         return points
@@ -157,8 +139,8 @@ class MouseController:
         shape: Optional[str] = None
     ) -> bool:
         """
-        Move the cursor to target (x, y) along a natural, varied organic trajectory
-        (house-fly meanders, zig-zag darts, infinity loops, or curved Bézier waves)
+        Move the cursor to target (x, y) along a natural human hand trajectory
+        (curved wrist arcs, relaxed S-curves, or gentle minimum-jerk glides)
         with speed variation and zero mouse clicks.
         """
         if safety.is_emergency_stopped():
@@ -196,8 +178,8 @@ class MouseController:
                 # Snappier, brisk random human speed
                 duration = max(0.16, min(0.85, 0.15 + (dist / 1900.0) * 0.34 + random.uniform(-0.03, 0.06)))
 
-            chosen_shape = shape or random.choice(["house_fly", "zigzag", "infinity", "bezier_wave", "s_curve"])
-            logger.action("MOUSE", f"Human cursor moving ({start_x}, {start_y}) -> ({x}, {y}) [dist: {int(dist)}px, time: {duration:.2f}s, shape: {chosen_shape}]")
+            chosen_shape = shape or random.choice(["natural_arc", "s_curve", "drift_glide", "gentle_meander"])
+            logger.action("MOUSE", f"Human cursor moving ({start_x}, {start_y}) -> ({x}, {y}) [dist: {int(dist)}px, time: {duration:.2f}s, style: {chosen_shape}]")
 
             num_steps = max(20, int(duration * 95))
             step_delay = duration / num_steps
