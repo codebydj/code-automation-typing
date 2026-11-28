@@ -240,11 +240,13 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         self.assertGreater(len(app.panel_editor.text_widget.tag_ranges("stopped_line")), 0)
         self.assertEqual(str(app.btn_continue_stopped.cget("state")), "normal")
 
-        # 5. Open Guide dialog cleanly & close
+        # 5. Open 12-step Animated Guide dialog cleanly, cycle steps & animations, then close
         guide = HowToUseDialog(app)
         app.update()
-        self.assertEqual(len(GUIDE_STEPS), 8)
-        guide._select_step(6)
+        self.assertGreaterEqual(len(GUIDE_STEPS), 12)
+        for s_idx in range(len(GUIDE_STEPS)):
+            guide._select_step(s_idx)
+            guide._draw_anim_frame()
         app.update()
         guide._on_close()
 

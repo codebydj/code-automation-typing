@@ -1,7 +1,7 @@
 """
 DeskPilot - Interactive Button Guide & Animated Walkthrough Dialog
-Explains every toolbar button, editor control, and automation setting in order
-with live animated Canvas demonstrations for each step.
+Explains every toolbar button, editor control, automation option, mouse style,
+and action dock button in order with rich live Canvas animations per step.
 """
 
 import math
@@ -10,99 +10,154 @@ from typing import List, Dict, Any
 import customtkinter as ctk
 
 from ui.icons import get_icon, get_app_ico_path, get_window_photo_icon
+from ui.button_styles import make_pill_button
 
 
 GUIDE_STEPS: List[Dict[str, Any]] = [
     {
-        "id": "file_controls",
-        "title": "1. New, Open, Save & History",
-        "subtitle": "Top Left Toolbar Controls",
+        "id": "file_new_open",
+        "title": "1. New & Open Files",
+        "icon": "open_file",
+        "subtitle": "Toolbar Left · Create Blank Script or Load Smoothly",
         "details": (
-            "• New: Clears the editor and starts a fresh untitled script.\n"
-            "• Open: Loads .py, .js, .html, .css, .sql, or .txt files asynchronously so large files never freeze.\n"
-            "• Save (F9): Writes your current code to disk cleanly.\n"
-            "• History: Opens all previously pasted, unsaved, and saved code snippets, keeping track of where you last stopped."
+            "• New Button: Clears the active buffer, resets any checkpoint or stopped line marker, and prepares an empty untitled script.\n"
+            "• Open Button: Supports .py, .js, .html, .css, .sql, and .txt files. Files above 128 KB load off the main UI thread with incremental syntax highlighting so DeskPilot never hangs or says Not Responding.\n"
+            "• New Tab (+) Button (Editor Header): Quick shortcut beside the filename badge to start a blank script anytime."
         ),
-        "anim": "file_history",
+        "anim": "file_new_open",
     },
     {
-        "id": "checkpoint_continue",
-        "title": "2. Checkpoint (F10) & Continue",
-        "subtitle": "Resume Exact Line Recovery",
+        "id": "save_history",
+        "title": "2. Save (F9) & Session History",
+        "icon": "history",
+        "subtitle": "Toolbar Left · Disk Save + Automatic Draft & Pasted Recovery",
         "details": (
-            "• Checkpoint (F10): Marks your active cursor line (or active typing line) so DeskPilot starts from that exact character next time.\n"
-            "• Clear Checkpoint: Resets the start marker back to Line 1.\n"
-            "• Continue: Automatically highlights and resumes from your last stopped line — even if you closed and reopened DeskPilot!"
+            "• Save Button (F9): Saves your current editor content to disk and updates the active filename tab.\n"
+            "• Auto-Persist Drafts: Even if you paste code without saving and close DeskPilot, reopening automatically restores your last code buffer.\n"
+            "• History Button: Opens the Code Session History window listing up to 25 saved and pasted drafts with timestamps, language badges, and last stopped lines so you can reopen or continue with one click."
+        ),
+        "anim": "save_history",
+    },
+    {
+        "id": "checkpoint_mark",
+        "title": "3. Mark Checkpoint (F10) & Clear",
+        "icon": "checkpoint_ok",
+        "subtitle": "Toolbar Center · Pin Starting Line & Reset Marker",
+        "details": (
+            "• Mark Checkpoint (F10): Captures your exact cursor position (or active typing line during execution). Next time you click START, typing begins straight from that marked character without re-typing earlier lines.\n"
+            "• Clear Checkpoint (Red X): Appears beside the Mark button whenever a checkpoint is active; click it to reset your start point cleanly back to Line 1.\n"
+            "• Tip: Great for skipping already-typed boilerplate or restarting from a specific function."
         ),
         "anim": "checkpoint",
     },
     {
-        "id": "estimated_clock",
-        "title": "3. Estimated Time & Finish Clock",
-        "subtitle": "Duration + Wall-Clock AM/PM ETA",
+        "id": "continue_stopped",
+        "title": "4. Continue Last Stopped Line",
+        "icon": "continue",
+        "subtitle": "Toolbar Center · Highlighted Amber Line Recovery",
         "details": (
-            "• Estimated Time Badge: Calculates exact completion duration (HH:MM:SS) from character difficulty, CPS speed, mouse movements, and rest pauses.\n"
-            "• Clock ETA (hh:mm AM/PM): Displays the exact local clock time typing will finish if started right now.\n"
-            "• Click the badge anytime for a full breakdown dialog."
+            "• Automatic Stopped Marker: Whenever you Stop (F8) or close DeskPilot mid-run, the exact character offset and line number are saved and highlighted in warm amber in the editor and gutter.\n"
+            "• Resume L<N> Tactile Button: Turns bright blue whenever a partial session is available. Clicking it automatically sets your checkpoint to the stopped position and launches automation cleanly from that exact line.\n"
+            "• Auto-Clears on Completion: Once typing reaches 100%, the stopped highlight clears automatically."
+        ),
+        "anim": "continue_stopped",
+    },
+    {
+        "id": "estimated_clock",
+        "title": "5. Estimated Time & Finish Clock",
+        "icon": "clock",
+        "subtitle": "Toolbar Badge · Single Unified Duration + hh:mm AM/PM ETA",
+        "details": (
+            "• Unified Toolbar Badge: Displays both total estimated typing duration (HH:MM:SS) and the predicted local wall-clock finish time (e.g. 11:48 PM) if started right now.\n"
+            "• Smart Sampling: Accounts for your active CPS speed, Difficulty vs Fixed mode, 4–7 Enter mouse pauses, Rest Breaks, and Startup Countdown — staying fast even on 100k+ char files.\n"
+            "• Click Badge: Opens a detailed popup breakdown of character count, lines, mode, and finish time."
         ),
         "anim": "clock_eta",
     },
     {
-        "id": "rest_settings",
-        "title": "4. Rest Toggle, Guide & Settings",
-        "subtitle": "Top Right Utilities & Split Panel",
+        "id": "rest_guide_settings",
+        "title": "6. Rest Toggle, Guide & Split Panel",
+        "icon": "settings",
+        "subtitle": "Toolbar Right · Break Toggle & Resizable Settings Workspace",
         "details": (
-            "• Rest (ON / OFF): Toggles natural automatic human coffee/rest breaks between typing sessions.\n"
-            "• Guide (?): Opens this animated step-by-step button reference.\n"
-            "• Settings (Ctrl+,): Shows or collapses the adjustable right-side Settings Panel. Drag the center divider to resize Editor vs Settings width."
+            "• Rest: ON / OFF Pill: Toggles automatic human coffee/rest breaks on or off directly from the toolbar without opening Settings.\n"
+            "• Guide Button: Opens this interactive animated button reference anytime.\n"
+            "• Settings Button (Ctrl+,) & Expand (Editor Header): Shows or collapses the right-side Settings Panel. Drag the vertical center divider left or right to resize Editor vs Settings widths (saved automatically)."
         ),
-        "anim": "rest_break",
+        "anim": "split_panel",
     },
     {
         "id": "editor_controls",
-        "title": "5. Code Editor, Language & Font Size",
-        "subtitle": "Centerpiece Workspace & Smart VS Code Sync",
+        "title": "7. Language, Indent, Font Size & Copy",
+        "icon": "code_file",
+        "subtitle": "Editor Header · Syntax Highlighting & Visual Comfort",
         "details": (
-            "• Language Picker: Selects Python, JavaScript, HTML, CSS, SQL, or Plain Text syntax highlighting.\n"
-            "• Indent Width (2 / 4 / 8): Sets spaces per indent level.\n"
-            "• Font Size Dropdown (12px–Custom): Resizes editor code and line numbers instantly.\n"
-            "• Copy (⧉) & Expand (⤢): Copies full code to clipboard or maximizes editor width.\n"
-            "• Auto-Highlight: Last stopped line stays highlighted in warm amber."
+            "• Language Selector: Switch between Python, JavaScript, HTML, CSS, SQL, and Plain Text Pygments syntax lexers.\n"
+            "• Indent Width (2 / 4 / 8): Controls spaces inserted per Tab key and smart-indent alignment tab width.\n"
+            "• Font Size Dropdown (12px–Custom...): Synchronizes editor code font size and line-number gutter width immediately (range 10px–32px).\n"
+            "• Copy Code Icon: Copies the entire editor text to your clipboard with green confirmation flash."
         ),
-        "anim": "editor_zoom",
+        "anim": "editor_controls",
     },
     {
         "id": "speed_cadence",
-        "title": "6. Speed, Difficulty & Human Mistakes",
-        "subtitle": "Settings → Automation Tab",
+        "title": "8. Speed, Presets & Difficulty Mode",
+        "icon": "bolt",
+        "subtitle": "Settings → Auto Tab · Custom CPS & Realistic Rhythm",
         "details": (
-            "• Typing Speed (0.5–3.5+ CPS): Slider + preset chips + custom numeric box.\n"
-            "• Dynamic Difficulty vs Fixed CPS: Varies per-character timing based on finger reach/symbols, or types at steady pace.\n"
-            "• Human Mistake Simulator: Randomly types adjacent character typos OR whole look-ahead words, pauses briefly, and backspaces one-by-one before typing the real code!"
+            "• Typing Speed Slider & Presets (1.0–3.5 CPS or Custom): Set any exact characters-per-second rate or pick quick chips.\n"
+            "• Dynamic Character Difficulty: Scales each keystroke by physical keyboard row (Home Row fastest, Top/Bottom rows slower, Numbers/Symbols slowest) plus natural punctuation pauses.\n"
+            "• Fixed CPS Mode: Uses constant uniform intervals (1 / CPS) for steady metronomic typing.\n"
+            "• Fine Delays: Tune exact millisecond pauses after punctuation and newlines."
+        ),
+        "anim": "speed_difficulty",
+    },
+    {
+        "id": "mistakes_alignment",
+        "title": "9. Human Mistakes & VS Code Alignment",
+        "icon": "keyboard",
+        "subtitle": "Settings → Auto Tab · Authentic Typos & Zero-Drift Indent",
+        "details": (
+            "• Human Mistake Simulator: Choose Both (Words + Chars), Words Only (types an upcoming word, pauses, erases char-by-char), or Chars Only (adjacent QWERTY key slips erased 1-by-1).\n"
+            "• Smart VS Code Alignment: When targeting VS Code, resets unpredictable IDE auto-indent cleanly to column 0 using safe Shift+Tab presses (never Backspace), then types exact source indentation verbatim — fixing multiline bracket drift (e.g. arr = [1,2,...) across Python, JS, HTML, CSS & SQL."
         ),
         "anim": "typing_typo",
     },
     {
-        "id": "mouse_shapes",
-        "title": "7. Natural Human Mouse & Demo Tester",
-        "subtitle": "Settings → Mouse Tab",
+        "id": "mouse_organic_enter",
+        "title": "10. Organic Mouse & 4–7 Enter Rules",
+        "icon": "mouse",
+        "subtitle": "Settings → Mouse Tab · Irregular Human Cursor Paths (Zero Clicks)",
         "details": (
-            "• Zero Clicks Guaranteed: DeskPilot never clicks, scrolls, or drags so your IDE focus never breaks.\n"
-            "• Pure Natural Hand Motion: Irregular wrist arcs, subtle mid-course hand corrections, and relaxed drifts with variable speeds (zero circles, straight lines, zig-zags, or loops).\n"
-            "• Smart Enter Triggers: Moves once every 4–7 continuous Enters (customizable) and after consecutive blank Enters.\n"
-            "• Continuous Demo Tester: Runs random natural moves every 2–33 seconds until you click Stop."
+            "• Pure Organic Paths: Generates irregular asymmetric wrist arcs, subtle mid-flight hand corrections, and relaxed casual drifts with variable acceleration/deceleration — never straight lines, circles, zig-zags, or infinity loops.\n"
+            "• 4–7 Continuous Enters: Moves naturally once after a random 4 to 7 Enters (fully customizable in Settings).\n"
+            "• Consecutive Blank Lines: Automatically adds a subtle natural cursor move when multiple empty new lines appear next to each other.\n"
+            "• Safe Margin Clamping & Zero Clicks: Never clicks, drags, or triggers corner failsafe."
         ),
-        "anim": "mouse_shapes",
+        "anim": "organic_mouse",
     },
     {
-        "id": "action_dock",
-        "title": "8. Start, Pause, Resume, Stop & Hotkeys",
-        "subtitle": "Bottom Action Dock + Global Keys (F5–F10)",
+        "id": "demo_tester",
+        "title": "11. Styles & 2–33s Continuous Demo",
+        "icon": "timer",
+        "subtitle": "Settings → Mouse Tab · Live Cursor Style Verification",
         "details": (
-            "• Start Automation (F5): Counts down briefly so you can focus VS Code, then begins typing line-by-line.\n"
-            "• Pause (F6) / Resume (F7): Pauses at the exact character boundary (or skips an active Rest Break).\n"
-            "• Stop (F8): Stops safely, releases all keys, saves your last stopped line for Continue, and records History.\n"
-            "• Emergency Abort (Ctrl+Alt+Esc) or moving mouse to top-left corner stops immediately."
+            "• Natural Style Selector: Test all styles mixed randomly or isolate Organic Wrist Arc, Subtle Hand Correction, Relaxed Casual Drift, or Asymmetric Human Glide.\n"
+            "• Single Natural Move Test: Click to run one live cursor movement toward safe X/Y target coordinates (or use Pick Pos with a 2s capture countdown).\n"
+            "• Continuous Demo Tester (2–33s Gap): Set custom min/max second gaps and click Start Continuous Demo to observe natural mouse moves repeating until you click Stop Demo."
+        ),
+        "anim": "demo_tester",
+    },
+    {
+        "id": "action_dock_safety",
+        "title": "12. Action Dock (F5–F8) & Safety",
+        "icon": "shield",
+        "subtitle": "Bottom Dock · Tactile Execution Controls & Emergency Stop",
+        "details": (
+            "• START (F5): Runs your configured Startup Countdown (0s instant or custom delay in General Tab), then types into the target window.\n"
+            "• Pause (F6) / Resume (F7): Pauses cleanly at the exact character boundary, releases all keys, and resumes without losing a single character (F7 also skips an active Rest Break).\n"
+            "• Stop (F8): Safely halts typing, records History & amber Stopped Line highlight, and resets held keys.\n"
+            "• Emergency Abort (Ctrl+Alt+Esc or Top-Left Corner): Immediately stops all threads and releases hardware inputs."
         ),
         "anim": "action_dock",
     },
@@ -114,9 +169,9 @@ class HowToUseDialog(ctk.CTkToplevel):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.title("DeskPilot – How to Use & Button Guide")
-        self.geometry("880x610")
-        self.minsize(720, 500)
+        self.title("DeskPilot – Complete Button Guide & Animations")
+        self.geometry("960x660")
+        self.minsize(760, 540)
         self.configure(fg_color="#111318")
         self.transient(parent)
 
@@ -146,58 +201,71 @@ class HowToUseDialog(ctk.CTkToplevel):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _build_header(self):
-        hdr = ctk.CTkFrame(self, fg_color="#1C2029", corner_radius=0, border_width=1, border_color="#343B49", height=56)
+        hdr = ctk.CTkFrame(self, fg_color="#1C2029", corner_radius=0, border_width=1, border_color="#343B49", height=58)
         hdr.grid(row=0, column=0, columnspan=2, sticky="ew")
 
         ctk.CTkLabel(
             hdr,
-            text=" DeskPilot Button Guide & Animated Walkthrough",
-            image=get_icon("help", "#4F8CFF", 18, master=self),
+            text=" DeskPilot Button-by-Button Guide & Live Animations",
+            image=get_icon("help", "#24B4FB", 19, master=self),
             compound="left",
             font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
             text_color="#E8ECF4"
         ).pack(side="left", padx=16, pady=12)
 
-        ctk.CTkButton(
+        make_pill_button(
             hdr,
-            text="Close",
-            width=80,
-            height=30,
-            fg_color="#272D39",
-            hover_color="#323947",
+            text=" Close",
+            image=get_icon("close", "#E8ECF4", 12, master=self),
+            compound="left",
+            fill_color="#1D2330",
+            hover_color="#0071E2",
+            border_color="#24B4FB",
             text_color="#E8ECF4",
-            border_width=1,
-            border_color="#343B49",
-            corner_radius=6,
+            width=86,
+            height=32,
+            corner_radius=12,
             command=self._on_close
         ).pack(side="right", padx=16, pady=12)
 
     def _build_sidebar(self):
-        side = ctk.CTkFrame(self, fg_color="#171A21", corner_radius=10, border_width=1, border_color="#343B49", width=270)
-        side.grid(row=1, column=0, sticky="nsew", padx=(14, 7), pady=14)
-        side.grid_propagate(False)
+        side_wrap = ctk.CTkFrame(self, fg_color="#171A21", corner_radius=10, border_width=1, border_color="#343B49", width=300)
+        side_wrap.grid(row=1, column=0, sticky="nsew", padx=(14, 7), pady=14)
+        side_wrap.grid_propagate(False)
+        side_wrap.grid_rowconfigure(1, weight=1)
+        side_wrap.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
-            side,
-            text="Ordered Controls",
+            side_wrap,
+            text="All Buttons & Features (Ordered)",
             font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
             text_color="#A4ADBD"
-        ).pack(anchor="w", padx=14, pady=(12, 8))
+        ).grid(row=0, column=0, sticky="w", padx=14, pady=(12, 6))
+
+        side = ctk.CTkScrollableFrame(
+            side_wrap,
+            fg_color="transparent",
+            scrollbar_button_color="#343B49",
+            scrollbar_button_hover_color="#24B4FB"
+        )
+        side.grid(row=1, column=0, sticky="nsew", padx=4, pady=(0, 8))
 
         for idx, step in enumerate(GUIDE_STEPS):
             btn = ctk.CTkButton(
                 side,
-                text=step["title"],
+                text=f" {step['title']}",
+                image=get_icon(step["icon"], "#A4ADBD", 15, master=self),
+                compound="left",
                 anchor="w",
                 height=38,
-                corner_radius=8,
+                corner_radius=10,
                 font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
                 fg_color="#222733",
                 hover_color="#2D3546",
                 text_color="#E8ECF4",
                 command=lambda i=idx: self._select_step(i)
             )
-            btn.pack(fill="x", padx=10, pady=4)
+            btn.pack(fill="x", padx=6, pady=3)
             self._step_buttons.append(btn)
 
     def _build_content(self):
@@ -212,7 +280,7 @@ class HowToUseDialog(ctk.CTkToplevel):
         self.lbl_step_title = ctk.CTkLabel(
             top_info,
             text="",
-            font=ctk.CTkFont(family="Segoe UI", size=17, weight="bold"),
+            font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
             text_color="#E8ECF4"
         )
         self.lbl_step_title.pack(anchor="w")
@@ -220,13 +288,12 @@ class HowToUseDialog(ctk.CTkToplevel):
         self.lbl_step_sub = ctk.CTkLabel(
             top_info,
             text="",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color="#36CFC9"
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            text_color="#24B4FB"
         )
         self.lbl_step_sub.pack(anchor="w", pady=(2, 0))
 
-        # Live Animation Canvas
-        anim_wrap = ctk.CTkFrame(main_card, fg_color="#111318", corner_radius=8, border_width=1, border_color="#343B49")
+        anim_wrap = ctk.CTkFrame(main_card, fg_color="#111318", corner_radius=10, border_width=1, border_color="#343B49")
         anim_wrap.grid(row=1, column=0, sticky="nsew", padx=18, pady=8)
 
         self.canvas = tk.Canvas(
@@ -234,7 +301,7 @@ class HowToUseDialog(ctk.CTkToplevel):
             bg="#111318",
             highlightthickness=0,
             bd=0,
-            height=210
+            height=225
         )
         self.canvas.pack(fill="both", expand=True, padx=6, pady=6)
 
@@ -245,17 +312,16 @@ class HowToUseDialog(ctk.CTkToplevel):
             text_color="#E8ECF4",
             justify="left",
             anchor="nw",
-            wraplength=520
+            wraplength=560
         )
-        self.lbl_details.grid(row=2, column=0, sticky="ew", padx=18, pady=(8, 10))
+        self.lbl_details.grid(row=2, column=0, sticky="ew", padx=18, pady=(8, 12))
 
         nav = ctk.CTkFrame(main_card, fg_color="transparent")
         nav.grid(row=3, column=0, sticky="ew", padx=18, pady=(0, 14))
 
-        self.btn_prev = ctk.CTkButton(
-            nav, text="← Previous", width=110, height=34,
-            fg_color="#272D39", hover_color="#323947", text_color="#E8ECF4",
-            border_width=1, border_color="#343B49", corner_radius=8,
+        self.btn_prev = make_pill_button(
+            nav, text="Previous", fill_color="#1D2330", hover_color="#0071E2",
+            border_color="#24B4FB", text_color="#E8ECF4", width=112, height=34,
             command=lambda: self._select_step((self._current_step - 1) % len(GUIDE_STEPS))
         )
         self.btn_prev.pack(side="left")
@@ -265,10 +331,9 @@ class HowToUseDialog(ctk.CTkToplevel):
         )
         self.lbl_pager.pack(side="left", padx=16)
 
-        self.btn_next = ctk.CTkButton(
-            nav, text="Next Button →", width=130, height=34,
-            fg_color="#4F8CFF", hover_color="#3B7BE8", text_color="#FFFFFF",
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"), corner_radius=8,
+        self.btn_next = make_pill_button(
+            nav, text="Next Button", fill_color="#24B4FB", hover_color="#0071E2",
+            border_color="#24B4FB", text_color="#FFFFFF", width=132, height=34,
             command=lambda: self._select_step((self._current_step + 1) % len(GUIDE_STEPS))
         )
         self.btn_next.pack(side="right")
@@ -283,10 +348,19 @@ class HowToUseDialog(ctk.CTkToplevel):
         self.lbl_pager.configure(text=f"Step {index + 1} / {len(GUIDE_STEPS)}")
 
         for i, btn in enumerate(self._step_buttons):
+            ic_name = GUIDE_STEPS[i]["icon"]
             if i == index:
-                btn.configure(fg_color="#4F8CFF", text_color="#FFFFFF")
+                btn.configure(
+                    fg_color="#1899D6",
+                    text_color="#FFFFFF",
+                    image=get_icon(ic_name, "#FFFFFF", 15, master=self)
+                )
             else:
-                btn.configure(fg_color="#222733", text_color="#A4ADBD")
+                btn.configure(
+                    fg_color="#222733",
+                    text_color="#A4ADBD",
+                    image=get_icon(ic_name, "#A4ADBD", 15, master=self)
+                )
 
     def _run_animation_loop(self):
         if not self.winfo_exists():
@@ -301,107 +375,177 @@ class HowToUseDialog(ctk.CTkToplevel):
     def _draw_anim_frame(self):
         c = self.canvas
         c.delete("all")
-        w = max(360, c.winfo_width())
-        h = max(180, c.winfo_height())
+        w = max(420, c.winfo_width())
+        h = max(190, c.winfo_height())
         t = self._tick
         anim_kind = GUIDE_STEPS[self._current_step]["anim"]
 
-        if anim_kind == "mouse_shapes":
-            # Animate cycling through natural human wrist arcs, S-curve adjustments, and relaxed drift glides
-            mode = (t // 55) % 3
-            cx, cy = w * 0.5, h * 0.54
-            names = ["Natural Wrist Arc", "Smooth S-Curve Glide", "Relaxed Hand Drift"]
-            c.create_text(w * 0.5, 20, text=f"Natural Motion Demo: {names[mode]} (Zero Clicks)", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+        if anim_kind == "file_new_open":
+            phase = (t // 40) % 2
+            c.create_text(w * 0.5, 20, text="New Script Reset & Non-Blocking Async File Loader", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            b1 = "#24B4FB" if phase == 0 else "#222733"
+            b2 = "#24B4FB" if phase == 1 else "#222733"
+            c.create_rectangle(42, 46, 150, 82, fill=b1, outline="#24B4FB", width=2)
+            c.create_text(96, 64, text="New", fill="#FFFFFF", font=("Segoe UI", 11, "bold"))
+            c.create_rectangle(166, 46, 278, 82, fill=b2, outline="#24B4FB", width=2)
+            c.create_text(222, 64, text="Open File", fill="#FFFFFF", font=("Segoe UI", 11, "bold"))
+            c.create_rectangle(42, 98, w - 42, h - 22, fill="#171A21", outline="#343B49", width=2)
+            if phase == 0:
+                c.create_text(60, 128, anchor="w", text="// Ready: untitled.py (cleared cleanly)", fill="#A4ADBD", font=("Consolas", 12))
+            else:
+                pct = ((t % 40) / 40.0)
+                c.create_rectangle(60, 118, w - 60, 134, fill="#222733", outline="#343B49")
+                c.create_rectangle(62, 120, 62 + (w - 124) * pct, 132, fill="#22C55E", outline="")
+                c.create_text(60, 154, anchor="w", text=f"Streaming large_module.py off UI thread... {int(pct * 100)}%", fill="#36CFC9", font=("Consolas", 11, "bold"))
+
+        elif anim_kind == "save_history":
+            c.create_text(w * 0.5, 20, text="Save (F9) + Persistent Saved & Pasted Session History", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+            cards = [
+                ("api_worker.py", "Stopped L24 · Resume Ready", "#F5B942"),
+                ("pasted_snippet.py", "Unsaved Draft Auto-Restored", "#24B4FB"),
+                ("deploy.js", "Saved & Completed", "#22C55E"),
+            ]
+            sel = (t // 24) % len(cards)
+            for i, (fn, badge, col) in enumerate(cards):
+                y = 44 + i * 48
+                c.create_rectangle(40, y, w - 40, y + 38, fill="#222733", outline=col if i == sel else "#343B49", width=2 if i == sel else 1)
+                c.create_text(58, y + 19, anchor="w", text=fn, fill="#E8ECF4", font=("Segoe UI", 12, "bold"))
+                c.create_text(w - 58, y + 19, anchor="e", text=badge, fill=col, font=("Segoe UI", 11, "bold"))
+
+        elif anim_kind == "checkpoint":
+            c.create_text(w * 0.5, 20, text="Mark Checkpoint (F10) on Any Line -> Resume Exact Char", fill="#22C55E", font=("Segoe UI", 11, "bold"))
+            lines = ["import requests", "def fetch_all():", "    res = requests.get(URL)", "    return res.json()"]
+            pin_line = 2 if (t // 28) % 2 == 0 else 1
+            for i, ln in enumerate(lines):
+                y = 52 + i * 34
+                if i == pin_line:
+                    c.create_rectangle(40, y - 12, w - 40, y + 16, fill="#16261F", outline="#22C55E", width=2)
+                    c.create_oval(50, y - 4, 62, y + 8, fill="#22C55E", outline="")
+                c.create_text(74, y + 2, anchor="w", text=f"L{i+1}  {ln}", fill="#E8ECF4", font=("Consolas", 12))
+
+        elif anim_kind == "continue_stopped":
+            c.create_text(w * 0.5, 20, text="Amber Stopped Highlight -> One-Click Continue Recovery", fill="#F5B942", font=("Segoe UI", 11, "bold"))
+            lines = ["def pipeline():", "    load_env()", "    sync_records()", "    emit_report()"]
+            step_t = t % 48
+            cur = 2 if step_t < 20 else min(3, 2 + (step_t - 20) // 14)
+            for i, ln in enumerate(lines):
+                y = 48 + i * 28
+                if i == 2 and step_t < 20:
+                    c.create_rectangle(36, y - 10, w - 36, y + 14, fill="#382A16", outline="#F5B942", width=2)
+                elif i == cur and step_t >= 20:
+                    c.create_rectangle(36, y - 10, w - 36, y + 14, fill="#162D42", outline="#1CB0F6", width=2)
+                c.create_text(52, y + 2, anchor="w", text=f"{i+1}  {ln}", fill="#E8ECF4", font=("Consolas", 12))
+            depress = 3 if 15 <= step_t <= 22 else 0
+            c.create_rectangle(w * 0.5 - 95, 162, w * 0.5 + 95, 198, fill="#1175A6", outline="")
+            c.create_rectangle(w * 0.5 - 95, 158 + depress, w * 0.5 + 95, 192 + depress, fill="#1899D6", outline="#1CB0F6")
+            c.create_text(w * 0.5, 175 + depress, text="Resume L3", fill="#FFFFFF", font=("Segoe UI", 12, "bold"))
+
+        elif anim_kind == "clock_eta":
+            c.create_text(w * 0.5, 20, text="Single Unified Toolbar Est Badge (Duration + hh:mm AM/PM)", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            pct = ((t * 2) % 100) / 100.0
+            c.create_rectangle(w * 0.5 - 150, 48, w * 0.5 + 150, 88, fill="#1B2230", outline="#24B4FB", width=2)
+            rem_s = int((1.0 - pct) * 420)
+            c.create_text(w * 0.5, 68, text=f"00:{rem_s // 60:02d}:{rem_s % 60:02d}  ·  11:48 PM", fill="#E8ECF4", font=("Consolas", 14, "bold"))
+            c.create_rectangle(56, 114, w - 56, 136, fill="#171A21", outline="#343B49", width=2)
+            c.create_rectangle(58, 116, 58 + (w - 116) * pct, 134, fill="#1899D6", outline="")
+            c.create_text(w * 0.5, 162, text="Updates dynamically as speed, rest breaks & progress change", fill="#A4ADBD", font=("Segoe UI", 11))
+
+        elif anim_kind == "split_panel":
+            c.create_text(w * 0.5, 20, text="Resizable Split Divider + Rest Break Countdown Toggle", fill="#22C55E", font=("Segoe UI", 11, "bold"))
+            split_x = w * (0.48 + 0.14 * math.sin(t * 0.08))
+            c.create_rectangle(36, 48, split_x - 4, h - 24, fill="#171A21", outline="#343B49", width=2)
+            c.create_text((36 + split_x) * 0.5, h * 0.54, text="Code Editor", fill="#36CFC9", font=("Segoe UI", 13, "bold"))
+            c.create_rectangle(split_x - 2, 54, split_x + 2, h - 30, fill="#24B4FB", outline="")
+            c.create_rectangle(split_x + 6, 48, w - 36, h - 24, fill="#1C2029", outline="#343B49", width=2)
+            c.create_text((split_x + w - 36) * 0.5, h * 0.54, text="Settings Panel", fill="#E8ECF4", font=("Segoe UI", 13, "bold"))
+
+        elif anim_kind == "editor_controls":
+            sz = 12 + int(4 * (0.5 + 0.5 * math.sin(t * 0.15)))
+            langs = [("Python", "def run(x): return x * 2", "#facc15"), ("JavaScript", "const res = await fetch(url);", "#f59e0b"), ("HTML", "<main class='app'>Hello</main>", "#f97316")]
+            l_name, code_sample, l_col = langs[(t // 35) % len(langs)]
+            c.create_text(w * 0.5, 20, text=f"Language: {l_name}   ·   Dynamic Font: {sz}px   ·   Copy Flash", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+            c.create_rectangle(36, 48, w - 36, h - 24, fill="#171A21", outline=l_col, width=2)
+            c.create_text(58, h * 0.55, anchor="w", text=code_sample, fill="#E8ECF4", font=("Consolas", sz, "bold"))
+
+        elif anim_kind == "speed_difficulty":
+            c.create_text(w * 0.5, 20, text="Dynamic Character Difficulty vs Fixed Metronomic CPS", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            pos = (t % 45) / 45.0
+            c.create_text(54, 62, anchor="w", text="Fixed CPS:", fill="#A4ADBD", font=("Segoe UI", 11, "bold"))
+            for i in range(6):
+                col = "#24B4FB" if i / 6.0 <= pos else "#222733"
+                c.create_rectangle(170 + i * 42, 50, 204 + i * 42, 74, fill=col, outline="#24B4FB")
+            c.create_text(54, 120, anchor="w", text="Difficulty:", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+            widths = [24, 24, 38, 52, 26, 48]  # home-row fast vs symbol slow
+            x_cur = 170
+            for i, bw in enumerate(widths):
+                col = "#22C55E" if i / 6.0 <= pos else "#222733"
+                c.create_rectangle(x_cur, 108, x_cur + bw, 132, fill=col, outline="#22C55E")
+                x_cur += bw + 8
+            c.create_text(w * 0.5, 168, text="Easy letters type quickly · Number-row & symbols pause naturally", fill="#A4ADBD", font=("Segoe UI", 11))
+
+        elif anim_kind == "typing_typo":
+            c.create_text(w * 0.5, 20, text="Human Word/Char Mistake -> Backspace 1-by-1 + VS Code Alignment", fill="#F5B942", font=("Segoe UI", 11, "bold"))
+            seq = [
+                ("arr = [1, 2,", "#E8ECF4"), ("arr = [1, 2, wron", "#EF5350"),
+                ("arr = [1, 2, wro", "#F5B942"), ("arr = [1, 2, wr", "#F5B942"),
+                ("arr = [1, 2, ", "#F5B942"), ("arr = [1, 2, 3]\nprint(arr)", "#22C55E"),
+            ]
+            txt, col = seq[(t // 9) % len(seq)]
+            c.create_rectangle(36, 48, w - 36, h - 24, fill="#171A21", outline="#343B49", width=2)
+            cursor = "|" if (t // 4) % 2 == 0 else ""
+            c.create_text(56, h * 0.55, anchor="w", text=txt + cursor, fill=col, font=("Consolas", 14, "bold"))
+
+        elif anim_kind == "organic_mouse":
+            mode = (t // 55) % 4
+            cy = h * 0.55
+            names = ["Organic Wrist Arc", "Subtle Hand Correction", "Relaxed Casual Drift", "Asymmetric Human Glide"]
+            c.create_text(w * 0.5, 20, text=f"{names[mode]} · 4–7 Continuous Enters & Consecutive Blank Lines", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
             pts = []
             max_i = (t % 55) + 4
             for i in range(max_i):
                 u = i / 55.0
                 prog = 10 * (u ** 3) - 15 * (u ** 4) + 6 * (u ** 5)
-                px = 55 + (w - 110) * prog
-                if mode == 0:  # gentle single-sided wrist arc
-                    py = cy - math.sin(u * math.pi) * 44
-                elif mode == 1:  # natural S-curve hand correction
-                    py = cy + math.sin(u * 2.0 * math.pi) * 28
-                else:  # relaxed minimum-jerk drift glide
-                    py = cy + math.sin(u * math.pi) * 32
+                px = 52 + (w - 104) * prog
+                if mode == 0:
+                    py = cy - math.sin(u * math.pi) * 42 * (1.0 - 0.25 * u)
+                elif mode == 1:
+                    py = cy + (math.sin(u * math.pi) * 30 - math.sin(u * 2.0 * math.pi) * 16)
+                elif mode == 2:
+                    py = cy + math.sin(u * math.pi) * 28 + math.sin(u * 3.1) * 7
+                else:
+                    py = cy - (math.sin((u ** 0.7) * math.pi) * 44)
                 pts.append((px, py))
             for i in range(1, len(pts)):
-                c.create_line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], fill="#4F8CFF", width=2)
+                c.create_line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], fill="#24B4FB", width=2)
             hx, hy = pts[-1]
             c.create_oval(hx - 7, hy - 7, hx + 7, hy + 7, fill="#22C55E", outline="#FFFFFF", width=2)
 
-        elif anim_kind == "typing_typo":
-            # Show simulated typing -> wrong word/char -> one-by-one erase -> real word
-            c.create_text(w * 0.5, 22, text="Live Simulation: Wrong Word -> Backspace 1-by-1 -> Correct Word", fill="#F5B942", font=("Segoe UI", 11, "bold"))
-            seq = [
-                ("const ", "#E8ECF4"), ("const re", "#E8ECF4"), ("const resp", "#E8ECF4"),
-                ("const await", "#EF5350"), ("const awai", "#F5B942"), ("const awa", "#F5B942"),
-                ("const aw", "#F5B942"), ("const a", "#F5B942"), ("const ", "#F5B942"),
-                ("const resp = await", "#22C55E"),
-            ]
-            txt, col = seq[(t // 7) % len(seq)]
-            c.create_rectangle(36, 52, w - 36, h - 26, fill="#171A21", outline="#343B49", width=2)
-            cursor = "|" if (t // 4) % 2 == 0 else ""
-            c.create_text(56, h * 0.56, anchor="w", text=txt + cursor, fill=col, font=("Consolas", 15, "bold"))
-
-        elif anim_kind == "checkpoint":
-            c.create_text(w * 0.5, 20, text="Line Highlight Recovery & Continue from Stopped Line", fill="#F5B942", font=("Segoe UI", 11, "bold"))
-            lines = ["def sync():", "    data = fetch()", "    for x in data:", "        process(x)", "    return True"]
-            active = 2 if (t // 20) % 2 == 0 else (2 + ((t // 6) % 3))
-            y0 = 46
-            for i, ln in enumerate(lines):
-                y = y0 + i * 28
-                if i == 2:
-                    c.create_rectangle(34, y - 10, w - 34, y + 14, fill="#382A16", outline="#F5B942")
-                    c.create_text(44, y + 2, anchor="w", text="▶", fill="#F5B942", font=("Consolas", 11, "bold"))
-                elif i == active and active > 2:
-                    c.create_rectangle(34, y - 10, w - 34, y + 14, fill="#1D2A42", outline="#4F8CFF")
-                c.create_text(68, y + 2, anchor="w", text=f"{i+1}  {ln}", fill="#E8ECF4", font=("Consolas", 12))
-
-        elif anim_kind == "clock_eta":
-            c.create_text(w * 0.5, 22, text="Duration + Wall-Clock Finish Prediction (hh:mm AM/PM)", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
-            pct = ((t * 2) % 100) / 100.0
-            c.create_rectangle(44, 64, w - 44, 92, fill="#171A21", outline="#343B49", width=2)
-            c.create_rectangle(46, 66, 46 + (w - 92) * pct, 90, fill="#4F8CFF", outline="")
-            rem_s = int((1.0 - pct) * 420)
-            c.create_text(w * 0.5, 134, text=f"Remaining: 00:{rem_s // 60:02d}:{rem_s % 60:02d}  |  Ends: 11:48 PM", fill="#E8ECF4", font=("Consolas", 14, "bold"))
-
-        elif anim_kind == "file_history":
-            c.create_text(w * 0.5, 20, text="Auto-Saved Drafts + History Restore Across Restarts", fill="#4F8CFF", font=("Segoe UI", 11, "bold"))
-            cards = [("demo.py", "Stopped Line 18", "#F5B942"), ("app.js", "Completed", "#22C55E"), ("pasted_draft.py", "Unsaved Auto-Restored", "#36CFC9")]
-            sel = (t // 22) % len(cards)
-            for i, (fn, badge, col) in enumerate(cards):
-                y = 48 + i * 48
-                outline = "#4F8CFF" if i == sel else "#343B49"
-                c.create_rectangle(44, y, w - 44, y + 38, fill="#222733", outline=outline, width=2 if i == sel else 1)
-                c.create_text(60, y + 19, anchor="w", text=fn, fill="#E8ECF4", font=("Segoe UI", 12, "bold"))
-                c.create_text(w - 60, y + 19, anchor="e", text=badge, fill=col, font=("Segoe UI", 11, "bold"))
-
-        elif anim_kind == "rest_break":
-            c.create_text(w * 0.5, 22, text="Random Human Rest Pause -> Auto-Resume Countdown", fill="#22C55E", font=("Segoe UI", 11, "bold"))
-            ang = ((t * 6) % 360)
-            cx, cy = w * 0.5, 118
-            c.create_oval(cx - 46, cy - 46, cx + 46, cy + 46, outline="#343B49", width=5)
-            c.create_arc(cx - 46, cy - 46, cx + 46, cy + 46, start=90, extent=-ang, outline="#F5B942", width=5, style="arc")
-            secs = max(0, 180 - ((t * 3) % 180))
-            c.create_text(cx, cy, text=f"{secs // 60:02d}:{secs % 60:02d}", fill="#E8ECF4", font=("Consolas", 14, "bold"))
-
-        elif anim_kind == "editor_zoom":
-            sz = 12 + int(4 * (0.5 + 0.5 * math.sin(t * 0.15)))
-            c.create_text(w * 0.5, 22, text=f"Dynamic Font Size Sync ({sz}px) & Multi-Language Highlight", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
-            c.create_rectangle(40, 48, w - 40, h - 22, fill="#171A21", outline="#343B49", width=2)
-            c.create_text(58, h * 0.56, anchor="w", text="async function run() { return true; }", fill="#E8ECF4", font=("Consolas", sz, "bold"))
+        elif anim_kind == "demo_tester":
+            c.create_text(w * 0.5, 20, text="Continuous Demo Cursor Tester (2–33s Custom Gaps Until Stop)", fill="#22C55E", font=("Segoe UI", 11, "bold"))
+            cycle = t % 60
+            if cycle < 32:
+                u = cycle / 32.0
+                prog = 10 * (u ** 3) - 15 * (u ** 4) + 6 * (u ** 5)
+                cx = 70 + (w - 140) * prog
+                cy = 105 - math.sin(u * math.pi) * 35
+                c.create_text(w * 0.5, 56, text="Moving cursor naturally along random safe path...", fill="#36CFC9", font=("Segoe UI", 12, "bold"))
+                c.create_oval(cx - 8, cy - 8, cx + 8, cy + 8, fill="#1CB0F6", outline="#FFFFFF", width=2)
+            else:
+                rem = max(1, 14 - (cycle - 32) // 2)
+                c.create_text(w * 0.5, 96, text=f"Waiting {rem}s before next random natural move...", fill="#F5B942", font=("Consolas", 13, "bold"))
+            c.create_rectangle(w * 0.5 - 80, 148, w * 0.5 + 80, 182, fill="#D94343", outline="#EF5350", width=2)
+            c.create_text(w * 0.5, 165, text="Stop Demo", fill="#FFFFFF", font=("Segoe UI", 11, "bold"))
 
         else:  # action_dock
-            c.create_text(w * 0.5, 22, text="F5 Start  ·  F6 Pause  ·  F7 Resume  ·  F8 Stop", fill="#4F8CFF", font=("Segoe UI", 11, "bold"))
-            states = [("F5 Start", "#4F8CFF"), ("F6 Pause", "#F5B942"), ("F7 Resume", "#36CFC9"), ("F8 Stop", "#EF5350")]
-            idx = (t // 18) % len(states)
+            c.create_text(w * 0.5, 20, text="F5 START · F6 Pause · F7 Resume · F8 Stop · Ctrl+Alt+Esc Abort", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            states = [("F5 START", "#1899D6"), ("F6 Pause", "#24B4FB"), ("F7 Resume", "#1CB0F6"), ("F8 Stop", "#D94343")]
+            idx = (t // 20) % len(states)
             bw = (w - 110) / 4
             for i, (lbl, col) in enumerate(states):
                 x0 = 40 + i * (bw + 10)
                 active = (i == idx)
-                c.create_rectangle(x0, 76, x0 + bw, 134, fill=col if active else "#222733", outline=col, width=2)
-                c.create_text(x0 + bw * 0.5, 105, text=lbl, fill="#FFFFFF" if active else "#E8ECF4", font=("Segoe UI", 11, "bold"))
+                c.create_rectangle(x0, 72, x0 + bw, 134, fill=col if active else "#222733", outline=col, width=2)
+                c.create_text(x0 + bw * 0.5, 103, text=lbl, fill="#FFFFFF" if active else "#E8ECF4", font=("Segoe UI", 11, "bold"))
 
     def _on_close(self):
         if self._anim_after_id:
