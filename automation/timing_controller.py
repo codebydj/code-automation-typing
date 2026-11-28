@@ -298,19 +298,20 @@ class TimingController:
         self._last_line_mouse_angle = theta
         self._last_line_mouse_dist = distance
 
-        # 3. Choose speed / duration (more seconds randomly for natural human repositioning)
-        speed_category = random.choices(["fast", "medium", "slow"], weights=[0.25, 0.50, 0.25])[0]
+        # 3. Choose speed / duration (faster energetic bursts while remaining within 1.01s–2.65s human window)
+        speed_category = random.choices(["fast", "medium", "slow"], weights=[0.58, 0.28, 0.14])[0]
         if speed_category == "fast":
-            duration = random.uniform(1.10, 1.60)
+            duration = random.uniform(1.02, 1.38)
         elif speed_category == "medium":
-            duration = random.uniform(1.70, 2.40)
+            duration = random.uniform(1.42, 1.92)
         else:  # slow
-            duration = random.uniform(2.50, 3.20)
+            duration = random.uniform(1.98, 2.55)
 
-        # 4. Choose profile and pauses
-        profile = random.choice(["curved", "curved", "smooth"])
-        pre_pause = random.uniform(0.20, 0.42)
-        post_pause = random.uniform(0.25, 0.52)
+        # 4. Choose profile, random organic trajectory shape, and brief pauses
+        profile = random.choices(["curved", "smooth"], weights=[0.88, 0.12])[0]
+        shape = random.choice(["house_fly", "zigzag", "infinity", "bezier_wave", "s_curve"])
+        pre_pause = random.uniform(0.16, 0.26)
+        post_pause = random.uniform(0.21, 0.34)
 
         return {
             "target_x": target_x,
@@ -320,9 +321,17 @@ class TimingController:
             "duration": round(duration, 3),
             "speed_category": speed_category,
             "profile": profile,
+            "shape": shape,
             "pre_pause": round(pre_pause, 3),
             "post_pause": round(post_pause, 3)
         }
+
+    @staticmethod
+    def format_completion_clock(total_seconds: float) -> str:
+        """Return wall-clock completion timestamp formatted as hh:mm AM/PM."""
+        from datetime import datetime, timedelta
+        finish_dt = datetime.now() + timedelta(seconds=max(0, int(round(total_seconds))))
+        return finish_dt.strftime("%I:%M %p").lstrip("0") or finish_dt.strftime("%I:%M %p")
 
     # =========================================================================
     # 4. TOTAL ESTIMATED TIME CALCULATION

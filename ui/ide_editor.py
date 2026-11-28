@@ -11,6 +11,7 @@ from typing import Optional, Callable, Dict, Any
 import customtkinter as ctk
 from config import load_config, save_config
 from ui.icons import get_icon, get_lang_badge_icon
+from ui.tooltip import attach_tooltip
 
 try:
     import pygments
@@ -129,10 +130,11 @@ class LineNumbersGutter(tk.Canvas):
         self.text_widget = text_widget
         self.line_count = 1
         self.active_typing_line = None
+        self.stopped_line = None
         self.font_size = font_size
 
     def redraw(self):
-        """Redraw line numbers based on visible lines in text widget and draw typing pointer."""
+        """Redraw line numbers based on visible lines in text widget and draw typing/stopped pointer."""
         self.delete("all")
         try:
             total_lines = int(self.text_widget.index("end-1c").split(".")[0])
@@ -165,6 +167,21 @@ class LineNumbersGutter(tk.Canvas):
                     anchor="ne",
                     text=linenum,
                     fill="#36CFC9",
+                    font=("Consolas", fs, "bold")
+                )
+            elif self.stopped_line is not None and str(self.stopped_line) == linenum:
+                self.create_text(
+                    7, y + 3,
+                    anchor="nw",
+                    text="❚",
+                    fill="#F5B942",
+                    font=("Consolas", max(10, fs - 1), "bold")
+                )
+                self.create_text(
+                    right_margin, y + 3,
+                    anchor="ne",
+                    text=linenum,
+                    fill="#F5B942",
                     font=("Consolas", fs, "bold")
                 )
             else:
@@ -286,7 +303,7 @@ class IDECodeEditor(ctk.CTkFrame):
         )
         self.btn_new_tab.pack(side="left", padx=2)
 
-        # Right side: Language picker, Template loader, Copy & Expand icons
+        # Right side: Language picker, Indent width, Font size, Copy & Expand icons (Template selector removed)
         r_box = ctk.CTkFrame(hdr, fg_color="transparent")
         r_box.grid(row=0, column=2, sticky="e", padx=8, pady=6)
 
@@ -304,21 +321,6 @@ class IDECodeEditor(ctk.CTkFrame):
         )
         self.opt_lang.set("Python")
         self.opt_lang.pack(side="left", padx=3)
-
-        self.opt_template = ctk.CTkOptionMenu(
-            r_box,
-            values=list(SAMPLE_TEMPLATES.keys()),
-            width=106,
-            height=28,
-            fg_color="#222733",
-            button_color="#2E3545",
-            button_hover_color="#3A4356",
-            text_color="#E8ECF4",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            command=self._on_template_select
-        )
-        self.opt_template.set("Python")
-        self.opt_template.pack(side="left", padx=3)
 
         self.opt_indent_width = ctk.CTkOptionMenu(
             r_box,
@@ -385,6 +387,13 @@ class IDECodeEditor(ctk.CTkFrame):
             command=self._handle_toggle_expand_click
         )
         self.btn_expand_editor.pack(side="left", padx=2)
+
+        attach_tooltip(self.btn_new_tab, "New Tab — Clear editor and create a blank draft")
+        attach_tooltip(self.opt_lang, "Syntax Language — Change syntax highlighting lexer")
+        attach_tooltip(self.opt_indent_width, "Indent Width — Spaces per indentation tab (2, 4, or 8)")
+        attach_tooltip(self.opt_font_size, "Font Size — Change editor & gutter text size")
+        attach_tooltip(self.btn_copy_code, "Copy Code — Copy entire editor buffer to clipboard")
+        attach_tooltip(self.btn_expand_editor, "Toggle Expand — Maximize editor or show right Settings panel")
 
     def _handle_new_tab_click(self):
         if self.on_new_tab:
@@ -730,9 +739,11 @@ class IDECodeEditor(ctk.CTkFrame):
         self.text_widget.tag_configure("token_operator", foreground="#CBD5E1", font=("Consolas", fs))
         self.text_widget.tag_configure("token_builtin", foreground="#60A5FA", font=("Consolas", fs))
 
-        # Live typing pointer tags
+        # Live typing pointer & stopped-line highlight tags
+        self.text_widget.tag_configure("stopped_line", background="#382A16")
         self.text_widget.tag_configure("typing_line", background="#232B3B")
         self.text_widget.tag_configure("typing_cursor", background="#4F8CFF", foreground="#FFFFFF")
+        self.text_widget.tag_raise("stopped_line")
         self.text_widget.tag_raise("typing_line")
         self.text_widget.tag_raise("typing_cursor")
 
@@ -859,7 +870,10 @@ class IDECodeEditor(ctk.CTkFrame):
                         self.after_cancel(self._highlight_job)
                     except Exception:
                         pass
-                self._highlight_job = self.after(50, self.apply_syntax_highlighting)
+                self._highlight_job = self.after(
+                    50,
+                    lambda: self.apply_syntax_highlighting(incremental=(len(self.get_code()) > 35000))
+                )
                 if getattr(self, "_notify_job", None) is not None:
                     try:
                         self.after_cancel(self._notify_job)
@@ -924,9 +938,10 @@ class IDECodeEditor(ctk.CTkFrame):
             use_difficulty=use_diff,
             random_pause_enabled=rand_pause_enabled
         )
+        finish_clock = timing_controller.format_completion_clock(total_seconds)
 
         if hasattr(self, "lbl_est_time"):
-            self.lbl_est_time.configure(text=f" {time_str}")
+            self.lbl_est_time.configure(text=f" {time_str} (Ends {finish_clock})")
         self._update_stats_label(len(code), code.count("\n") + 1)
 
         if show_dialog:
@@ -943,7 +958,8 @@ class IDECodeEditor(ctk.CTkFrame):
                     f"• Base Speed: {speed_cps:.1f} CPS\n"
                     f"• Mouse Movement After Lines: {'Enabled' if mouse_enabled else 'Disabled'}\n"
                     f"• Startup Countdown: {countdown} seconds\n\n"
-                    f"⏱ Estimated Total Time: {time_str} ({total_seconds} seconds)"
+                    f"⏱ Estimated Duration: {time_str} ({total_seconds} seconds)\n"
+                    f"🕒 Finishes Around: {finish_clock} (if started now)"
                 )
                 messagebox.showinfo("Estimated Completion Time", msg, parent=self)
             except Exception:
@@ -1060,12 +1076,54 @@ class IDECodeEditor(ctk.CTkFrame):
             )
         self.apply_syntax_highlighting()
 
-    def _on_template_select(self, choice: str):
-        if choice in SAMPLE_TEMPLATES:
-            self.set_code(SAMPLE_TEMPLATES[choice], f"sample_{choice.lower().replace(' ', '_')}.py", choice)
+    def _apply_tokens_slice(self, code_slice: str, lexer, start_line: int = 1, start_col: int = 0):
+        """Tokenize and apply syntax tags cleanly on a slice starting at (start_line, start_col)."""
+        tokens = list(pygments.lex(code_slice, lexer))
+        tag_ranges = {}
+        line = start_line
+        col = start_col
+        for ttype, value in tokens:
+            val_len = len(value)
+            tag_name = None
+            if ttype in Token.Keyword:
+                tag_name = "token_keyword"
+            elif ttype in Token.Name.Function:
+                tag_name = "token_name_func"
+            elif ttype in Token.Name.Class:
+                tag_name = "token_name_class"
+            elif ttype in Token.Name.Builtin:
+                tag_name = "token_builtin"
+            elif ttype in Token.Literal.String:
+                tag_name = "token_string"
+            elif ttype in Token.Comment:
+                tag_name = "token_comment"
+            elif ttype in Token.Literal.Number:
+                tag_name = "token_number"
+            elif ttype in Token.Operator:
+                tag_name = "token_operator"
 
-    def apply_syntax_highlighting(self):
-        """Apply syntax highlighting tags efficiently using batched tag ranges and Python position tracking."""
+            nl_count = value.count("\n")
+            if nl_count > 0:
+                end_line = line + nl_count
+                last_nl = value.rfind("\n")
+                end_col = val_len - last_nl - 1
+            else:
+                end_line = line
+                end_col = col + val_len
+
+            if tag_name:
+                tag_ranges.setdefault(tag_name, []).extend([f"{line}.{col}", f"{end_line}.{end_col}"])
+
+            line = end_line
+            col = end_col
+
+        for tag, ranges in tag_ranges.items():
+            chunk_size = 2000
+            for i in range(0, len(ranges), chunk_size):
+                self.text_widget.tag_add(tag, *ranges[i:i + chunk_size])
+
+    def apply_syntax_highlighting(self, incremental: bool = False):
+        """Apply syntax highlighting cleanly; uses non-blocking chunking for very large files."""
         if not HAS_PYGMENTS:
             return
 
@@ -1073,8 +1131,14 @@ class IDECodeEditor(ctk.CTkFrame):
         if not lexer:
             return
 
+        if getattr(self, "_chunk_highlight_job", None) is not None:
+            try:
+                self.after_cancel(self._chunk_highlight_job)
+            except Exception:
+                pass
+            self._chunk_highlight_job = None
+
         code = self.get_code()
-        # Remove existing tokens
         for tag in ["token_keyword", "token_name_func", "token_name_class", "token_string",
                     "token_comment", "token_number", "token_operator", "token_builtin"]:
             self.text_widget.tag_remove(tag, "1.0", "end")
@@ -1082,58 +1146,47 @@ class IDECodeEditor(ctk.CTkFrame):
         if not code:
             return
 
-        # Cap highlighting for huge files (over 300,000 chars) to prevent freezing
         code_to_highlight = code if len(code) <= 300000 else code[:300000]
 
         try:
-            tokens = list(pygments.lex(code_to_highlight, lexer))
-            tag_ranges = {}
-            line = 1
-            col = 0
-            for ttype, value in tokens:
-                val_len = len(value)
-                tag_name = None
-                if ttype in Token.Keyword:
-                    tag_name = "token_keyword"
-                elif ttype in Token.Name.Function:
-                    tag_name = "token_name_func"
-                elif ttype in Token.Name.Class:
-                    tag_name = "token_name_class"
-                elif ttype in Token.Name.Builtin:
-                    tag_name = "token_builtin"
-                elif ttype in Token.Literal.String:
-                    tag_name = "token_string"
-                elif ttype in Token.Comment:
-                    tag_name = "token_comment"
-                elif ttype in Token.Literal.Number:
-                    tag_name = "token_number"
-                elif ttype in Token.Operator:
-                    tag_name = "token_operator"
+            # If incremental loading on large file (>35k chars), highlight first 35k now and rest off-frame
+            if incremental and len(code_to_highlight) > 35000:
+                split_idx = code_to_highlight.find("\n", 35000)
+                if split_idx == -1:
+                    split_idx = 35000
+                head = code_to_highlight[:split_idx + 1]
+                tail = code_to_highlight[split_idx + 1:]
+                self._apply_tokens_slice(head, lexer, start_line=1, start_col=0)
+                start_line = head.count("\n") + 1
+                self._chunk_highlight_job = self.after(
+                    25,
+                    lambda t=tail, lx=lexer, sl=start_line: self._highlight_remaining_chunks(t, lx, sl)
+                )
+            else:
+                self._apply_tokens_slice(code_to_highlight, lexer, start_line=1, start_col=0)
+        except Exception:
+            pass
 
-                # Calculate line and column advancement in Python directly for lightning speed
-                nl_count = value.count("\n")
-                if nl_count > 0:
-                    end_line = line + nl_count
-                    last_nl = value.rfind("\n")
-                    end_col = val_len - last_nl - 1
-                else:
-                    end_line = line
-                    end_col = col + val_len
-
-                start_idx = f"{line}.{col}"
-                end_idx = f"{end_line}.{end_col}"
-
-                if tag_name:
-                    tag_ranges.setdefault(tag_name, []).extend([start_idx, end_idx])
-
-                line = end_line
-                col = end_col
-
-            # Batch tag_add in chunks of 1000 pairs (2000 indices) to avoid Tkinter arg limits
-            for tag, ranges in tag_ranges.items():
-                chunk_size = 2000
-                for i in range(0, len(ranges), chunk_size):
-                    self.text_widget.tag_add(tag, *ranges[i:i + chunk_size])
+    def _highlight_remaining_chunks(self, remaining: str, lexer, start_line: int):
+        """Continue syntax highlighting large files in responsive background UI slices."""
+        self._chunk_highlight_job = None
+        if not remaining or not self.winfo_exists():
+            return
+        try:
+            if len(remaining) > 45000:
+                cut = remaining.find("\n", 45000)
+                if cut == -1:
+                    cut = 45000
+                chunk = remaining[:cut + 1]
+                rest = remaining[cut + 1:]
+                self._apply_tokens_slice(chunk, lexer, start_line=start_line, start_col=0)
+                next_line = start_line + chunk.count("\n")
+                self._chunk_highlight_job = self.after(
+                    20,
+                    lambda r=rest, lx=lexer, nl=next_line: self._highlight_remaining_chunks(r, lx, nl)
+                )
+            else:
+                self._apply_tokens_slice(remaining, lexer, start_line=start_line, start_col=0)
         except Exception:
             pass
 
@@ -1142,7 +1195,16 @@ class IDECodeEditor(ctk.CTkFrame):
         return self.text_widget.get("1.0", "end-1c")
 
     def set_code(self, code: str, filename: Optional[str] = None, language: Optional[str] = None):
-        """Set the editor text content and update highlighting."""
+        """Set the editor text content asynchronously-safe for huge files without UI freeze."""
+        for job_attr in ("_highlight_job", "_estimate_job", "_notify_job", "_chunk_highlight_job"):
+            jid = getattr(self, job_attr, None)
+            if jid is not None:
+                try:
+                    self.after_cancel(jid)
+                except Exception:
+                    pass
+                setattr(self, job_attr, None)
+
         self.text_widget.delete("1.0", "end")
         self.text_widget.insert("1.0", code)
         if filename:
@@ -1151,18 +1213,53 @@ class IDECodeEditor(ctk.CTkFrame):
         if language:
             self.current_language = language
             self.opt_lang.set(language)
-            self.opt_template.set(language)
             if hasattr(self, "lbl_encoding"):
                 self.lbl_encoding.configure(
                     text=f"Spaces: {self.indent_width}    UTF-8    LF    {language} ",
                     image=self._lang_icon(language, 13)
                 )
         self.gutter.redraw()
-        self._update_cursor_info()
-        self.apply_syntax_highlighting()
+        self._update_cursor_labels()
+        self._update_stats_label(len(code), code.count("\n") + 1 if code else 0)
+        self.apply_syntax_highlighting(incremental=(len(code) > 35000))
         self.clear_typing_pointer()
-        if self.on_code_changed:
+        self.clear_stopped_line()
+        if not self.on_code_changed:
+            self.calculate_estimated_time(show_dialog=False)
+        else:
             self.on_code_changed(code)
+
+    def set_stopped_line(self, line_num: Optional[int]):
+        """Highlight the last stopped line cleanly in warm amber inside editor & gutter."""
+        try:
+            self.text_widget.tag_remove("stopped_line", "1.0", "end")
+            if line_num is not None and line_num >= 1:
+                total_lines = int(self.text_widget.index("end-1c").split(".")[0])
+                clamped_line = max(1, min(total_lines, int(line_num)))
+                self.gutter.stopped_line = clamped_line
+                self.text_widget.tag_add("stopped_line", f"{clamped_line}.0", f"{clamped_line}.end")
+                self.text_widget.see(f"{clamped_line}.0")
+                if hasattr(self, "lbl_current_line"):
+                    self.lbl_current_line.configure(
+                        text=f"❚ Stopped: Line {clamped_line}",
+                        text_color="#F5B942"
+                    )
+            else:
+                self.gutter.stopped_line = None
+            self.gutter.redraw()
+        except Exception:
+            pass
+
+    def clear_stopped_line(self):
+        """Remove stopped line highlight marker."""
+        try:
+            if hasattr(self, "gutter"):
+                self.gutter.stopped_line = None
+                self.gutter.redraw()
+            if hasattr(self, "text_widget"):
+                self.text_widget.tag_remove("stopped_line", "1.0", "end")
+        except Exception:
+            pass
 
     def show_typing_pointer(self, line_num: int, col_num: int, char: str = ""):
         """Highlight current line and character pointer where typing is actively occurring."""

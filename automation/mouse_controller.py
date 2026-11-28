@@ -53,17 +53,113 @@ class MouseController:
         w, h = self.get_screen_size()
         return 0 <= x <= w and 0 <= y <= h
 
+    def _build_shape_waypoints(
+        self,
+        start_x: int,
+        start_y: int,
+        target_x: int,
+        target_y: int,
+        w: int,
+        h: int,
+        num_steps: int,
+        shape: str
+    ):
+        """
+        Generate smooth, varied natural motion points across organic shapes:
+        - 'house_fly': meandering flutter loops with multi-frequency deviation
+        - 'zigzag': asymmetric diagonal darting oscillations converging on target
+        - 'infinity': oblique figure-8 Lissajous swirl en route to destination
+        - 's_curve' / 'bezier_wave': non-uniform asymmetric Bézier arcs
+        """
+        vec_x = target_x - start_x
+        vec_y = target_y - start_y
+        dist = max(1.0, math.hypot(vec_x, vec_y))
+        norm_x = -vec_y / dist
+        norm_y = vec_x / dist
+        side = random.choice([-1, 1])
+
+        points = []
+        if shape == "house_fly":
+            f1 = random.uniform(2.2, 3.6)
+            f2 = random.uniform(4.2, 6.2)
+            amp = max(24.0, min(140.0, dist * random.uniform(0.18, 0.36)))
+            phase = random.uniform(0, math.pi * 2)
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                env = math.sin(s * math.pi)
+                lateral = side * amp * env * (0.65 * math.sin(2 * math.pi * f1 * s + phase) + 0.35 * math.cos(2 * math.pi * f2 * s))
+                forward_flutter = (amp * 0.25) * env * math.sin(2 * math.pi * (f1 * 1.4) * s)
+                px = start_x + t * vec_x + lateral * norm_x + forward_flutter * (vec_x / dist)
+                py = start_y + t * vec_y + lateral * norm_y + forward_flutter * (vec_y / dist)
+                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
+
+        elif shape == "zigzag":
+            cycles = random.choice([3, 4, 5])
+            amp = max(20.0, min(110.0, dist * random.uniform(0.14, 0.28)))
+            tilt = random.uniform(-0.25, 0.25)
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                env = math.sin(s * math.pi)
+                tri = 2.0 * abs(2.0 * ((s * cycles) % 1.0) - 1.0) - 1.0
+                # Soften corners slightly while preserving crisp zig-zag darts
+                lateral = side * amp * env * (tri * 0.78 + 0.22 * math.sin(s * cycles * math.pi))
+                px = start_x + (t + tilt * env * 0.08) * vec_x + lateral * norm_x
+                py = start_y + (t - tilt * env * 0.08) * vec_y + lateral * norm_y
+                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
+
+        elif shape == "infinity":
+            rx = max(35.0, min(160.0, dist * random.uniform(0.24, 0.42)))
+            ry = max(25.0, min(115.0, rx * random.uniform(0.55, 0.85)))
+            twist = random.uniform(-0.6, 0.6)
+            cos_tw, sin_tw = math.cos(twist), math.sin(twist)
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                env = math.sin(s * math.pi)
+                ang = s * 2.0 * math.pi
+                lx = math.sin(ang) * rx * env
+                ly = math.sin(2.0 * ang) * ry * env * side
+                ox = lx * cos_tw - ly * sin_tw
+                oy = lx * sin_tw + ly * cos_tw
+                px = start_x + t * vec_x + ox
+                py = start_y + t * vec_y + oy
+                points.append((max(12, min(w - 12, int(round(px)))), max(12, min(h - 12, int(round(py))))))
+
+        else:  # s_curve or bezier_wave
+            dev1 = random.uniform(0.14, 0.34) * dist
+            dev2 = random.uniform(0.12, 0.30) * dist
+            flip = -1 if shape == "s_curve" else 1
+            p1_x = max(12, min(w - 12, start_x + 0.32 * vec_x + side * dev1 * norm_x + random.uniform(-14, 14)))
+            p1_y = max(12, min(h - 12, start_y + 0.32 * vec_y + side * dev1 * norm_y + random.uniform(-14, 14)))
+            p2_x = max(12, min(w - 12, start_x + 0.68 * vec_x + flip * side * dev2 * norm_x + random.uniform(-14, 14)))
+            p2_y = max(12, min(h - 12, start_y + 0.68 * vec_y + flip * side * dev2 * norm_y + random.uniform(-14, 14)))
+            for i in range(1, num_steps + 1):
+                s = i / float(num_steps)
+                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
+                u = 1.0 - t
+                bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * target_x
+                by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * target_y
+                tremor = math.sin(s * math.pi)
+                bx += random.uniform(-1.5, 1.5) * tremor
+                by += random.uniform(-1.5, 1.5) * tremor
+                points.append((max(12, min(w - 12, int(round(bx)))), max(12, min(h - 12, int(round(by))))))
+
+        return points
+
     @serialized_input
     def human_move_to(
         self,
         x: int,
         y: int,
-        duration: Optional[float] = None
+        duration: Optional[float] = None,
+        shape: Optional[str] = None
     ) -> bool:
         """
-        Move the cursor to target (x, y) along a natural, curved trajectory using
-        cubic Bézier paths, minimum-jerk acceleration/deceleration profiles,
-        and subtle biological micro-tremor.
+        Move the cursor to target (x, y) along a natural, varied organic trajectory
+        (house-fly meanders, zig-zag darts, infinity loops, or curved Bézier waves)
+        with speed variation and zero mouse clicks.
         """
         if safety.is_emergency_stopped():
             return False
@@ -86,7 +182,6 @@ class MouseController:
             dist = math.hypot(x - start_x, y - start_y)
             w, h = self.get_screen_size()
 
-            # If already at destination or negligible distance
             if dist < 2:
                 pyautogui.moveTo(x, y)
                 self.last_target_position = (x, y)
@@ -97,69 +192,28 @@ class MouseController:
                         pass
                 return True
 
-            # Calculate natural human duration if not explicitly specified
             if duration is None or duration <= 0:
-                duration = max(0.25, min(1.3, 0.22 + (dist / 1400.0) * 0.45 + random.uniform(-0.04, 0.08)))
+                # Snappier, brisk random human speed
+                duration = max(0.16, min(0.85, 0.15 + (dist / 1900.0) * 0.34 + random.uniform(-0.03, 0.06)))
 
-            logger.action("MOUSE", f"Human cursor moving ({start_x}, {start_y}) -> ({x}, {y}) [dist: {int(dist)}px, time: {duration:.2f}s]")
+            chosen_shape = shape or random.choice(["house_fly", "zigzag", "infinity", "bezier_wave", "s_curve"])
+            logger.action("MOUSE", f"Human cursor moving ({start_x}, {start_y}) -> ({x}, {y}) [dist: {int(dist)}px, time: {duration:.2f}s, shape: {chosen_shape}]")
 
-            # Compute cubic Bézier control points P1 & P2 with natural perpendicular arc deviation
-            vec_x = x - start_x
-            vec_y = y - start_y
-            norm_x = -vec_y / dist
-            norm_y = vec_x / dist
-
-            # Natural wrist/arm curve deviation
-            side = random.choice([-1, 1])
-            dev_mag = random.uniform(0.08, 0.28) * dist  # wider arc range
-
-            p1_x = start_x + 0.33 * vec_x + side * dev_mag * norm_x + random.uniform(-12, 12)
-            p1_y = start_y + 0.33 * vec_y + side * dev_mag * norm_y + random.uniform(-12, 12)
-            p2_x = start_x + 0.67 * vec_x + side * dev_mag * 0.75 * norm_x + random.uniform(-10, 10)
-            p2_y = start_y + 0.67 * vec_y + side * dev_mag * 0.75 * norm_y + random.uniform(-10, 10)
-
-            # Clamp control points within safe boundaries
-            p1_x = max(10, min(w - 10, p1_x))
-            p1_y = max(10, min(h - 10, p1_y))
-            p2_x = max(10, min(w - 10, p2_x))
-            p2_y = max(10, min(h - 10, p2_y))
-
-            # Discretize path based on 60-90Hz refresh rate
-            num_steps = max(18, int(duration * 90))
+            num_steps = max(20, int(duration * 95))
             step_delay = duration / num_steps
+            waypoints = self._build_shape_waypoints(start_x, start_y, x, y, w, h, num_steps, chosen_shape)
 
-            for i in range(1, num_steps + 1):
+            for idx, (curr_x, curr_y) in enumerate(waypoints, start=1):
                 if safety.is_emergency_stopped():
                     safety.reset_hardware_state()
                     return False
 
-                s = i / float(num_steps)
-                # Minimum-jerk trajectory profile: 10*s^3 - 15*s^4 + 6*s^5 (zero jerk at endpoints)
-                t = 10 * (s ** 3) - 15 * (s ** 4) + 6 * (s ** 5)
-
-                # Cubic Bézier formula
-                u = 1.0 - t
-                bx = (u ** 3) * start_x + 3 * (u ** 2) * t * p1_x + 3 * u * (t ** 2) * p2_x + (t ** 3) * x
-                by = (u ** 3) * start_y + 3 * (u ** 2) * t * p1_y + 3 * u * (t ** 2) * p2_y + (t ** 3) * y
-
-                # Subtle mid-flight micro-tremor — stronger in the middle of the arc
-                tremor_envelope = math.sin(s * math.pi)
-                tremor_x = random.uniform(-1.2, 1.2) * tremor_envelope
-                tremor_y = random.uniform(-1.2, 1.2) * tremor_envelope
-
-                curr_x = int(round(bx + tremor_x))
-                curr_y = int(round(by + tremor_y))
-
-                # Safe clamp to avoid triggering (0,0) failsafe corner
-                curr_x = max(5, min(w - 5, curr_x))
-                curr_y = max(5, min(h - 5, curr_y))
-
                 pyautogui.moveTo(curr_x, curr_y, _pause=False)
 
-                # Variable step timing: speed up mid-arc, slow at start/end (like human wrist)
-                speed_envelope = 0.5 + math.sin(s * math.pi) * 0.5  # peaks in middle
-                step_jitter = random.uniform(-0.002, 0.002)
-                actual_step_delay = max(0.001, step_delay / max(0.3, speed_envelope) + step_jitter)
+                s = idx / float(len(waypoints))
+                speed_envelope = 0.65 + math.sin(s * math.pi) * 0.65
+                step_jitter = random.uniform(-0.0015, 0.0015)
+                actual_step_delay = max(0.001, step_delay / max(0.35, speed_envelope) + step_jitter)
                 time.sleep(actual_step_delay)
 
             # Settle onto exact destination coordinate
@@ -196,10 +250,10 @@ class MouseController:
     @serialized_input
     def human_move_random(
         self,
-        min_duration: float = 0.4,
-        max_duration: float = 1.6,
+        min_duration: float = 0.22,
+        max_duration: float = 0.82,
         min_length: int = 80,
-        max_length: int = 480
+        max_length: int = 520
     ) -> bool:
         """
         Move the cursor for a random time and random length in a deeply human way.
@@ -362,9 +416,12 @@ class MouseController:
             f"({curr_x}, {curr_y}) -> ({target_x}, {target_y}) [{dur:.2f}s, {prof}]"
         )
 
-        # Execute smooth move with chosen profile
+        # Execute smooth move with chosen profile & optional random shape
         if prof == "curved":
-            ok = self.human_move_to(target_x, target_y, duration=dur)
+            if "shape" in step:
+                ok = self.human_move_to(target_x, target_y, duration=dur, shape=step["shape"])
+            else:
+                ok = self.human_move_to(target_x, target_y, duration=dur)
         else:
             ok = self.move_to(target_x, target_y, duration=dur, easing_name="easeInOutQuad", use_human_curves=False)
 

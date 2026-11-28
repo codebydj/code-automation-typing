@@ -4,9 +4,14 @@ Generates crisp, anti-aliased 4x supersampled icons and glowing hero badges
 using Pillow and wraps them in CustomTkinter CTkImage objects.
 """
 
-from typing import Dict, Tuple
+from pathlib import Path
+from typing import Dict, Optional, Tuple
 from PIL import Image, ImageDraw, ImageFilter, ImageTk
 import customtkinter as ctk
+
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+DJ_ICON_PNG = ASSETS_DIR / "dj_icon.png"
+DJ_ICON_ICO = ASSETS_DIR / "dj_icon.ico"
 
 # Global cache of raw PIL RGBA images (Tk-root independent)
 _PIL_CACHE: Dict[Tuple, Image.Image] = {}
@@ -65,8 +70,26 @@ def _ctk_img(pil_img: Image.Image, display_size: Tuple[int, int], master=None) -
 # BRAND & HERO GRAPHICS
 # =============================================================================
 
+def get_app_ico_path() -> Optional[str]:
+    """Return filesystem path to bundled Windows .ico asset for taskbar & window icon."""
+    if DJ_ICON_ICO.is_file():
+        return str(DJ_ICON_ICO)
+    return None
+
+
 def get_app_logo_image(size: int = 30, master=None) -> ctk.CTkImage:
-    """Clean professional blue rounded badge with crisp white pilot arrow."""
+    """Return the custom circular DJ badge logo image, falling back to vector draw if missing."""
+    key = ("app_logo_dj", size)
+    if key not in _PIL_CACHE and DJ_ICON_PNG.is_file():
+        try:
+            raw = Image.open(DJ_ICON_PNG).convert("RGBA")
+            _PIL_CACHE[key] = raw.resize((size * 2, size * 2), Image.Resampling.LANCZOS)
+        except Exception:
+            pass
+
+    if key in _PIL_CACHE:
+        return _ctk_img(_PIL_CACHE[key], (size, size), master=master)
+
     def _render(img, draw, big, s):
         pad = 2 * s
         r = 7 * s
@@ -77,8 +100,6 @@ def get_app_logo_image(size: int = 30, master=None) -> ctk.CTkImage:
             outline=(120, 170, 255, 160),
             width=max(1, s)
         )
-
-        # Paper-plane / pilot arrow in crisp white
         pts = [
             (big * 0.24, big * 0.50),
             (big * 0.77, big * 0.24),
@@ -93,7 +114,14 @@ def get_app_logo_image(size: int = 30, master=None) -> ctk.CTkImage:
 
 
 def get_window_photo_icon(master=None) -> ImageTk.PhotoImage:
-    """Return Tkinter PhotoImage suitable for root.iconphoto."""
+    """Return high-resolution Tkinter PhotoImage for root.iconphoto (DJ emblem)."""
+    if DJ_ICON_PNG.is_file():
+        try:
+            pil_img = Image.open(DJ_ICON_PNG).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+            kw = {"master": master} if master is not None else {}
+            return ImageTk.PhotoImage(pil_img, **kw)
+        except Exception:
+            pass
     pil_img = get_app_logo_image(32, master=master)._light_image
     kw = {"master": master} if master is not None else {}
     return ImageTk.PhotoImage(pil_img, **kw)
@@ -283,6 +311,24 @@ def get_icon(name: str, color: str = "#c4c9e0", size: int = 14, master=None) -> 
         elif name == "reset":
             draw.arc([big * 0.20, big * 0.20, big * 0.80, big * 0.80], start=45, end=330, fill=fg, width=lw)
             draw.polygon([(big * 0.76, big * 0.18), (big * 0.84, big * 0.42), (big * 0.60, big * 0.36)], fill=fg)
+
+        elif name == "history":
+            draw.arc([big * 0.18, big * 0.18, big * 0.82, big * 0.82], start=35, end=315, fill=fg, width=lw)
+            draw.polygon([(big * 0.14, big * 0.28), (big * 0.36, big * 0.22), (big * 0.22, big * 0.46)], fill=fg)
+            cx, cy = big * 0.50, big * 0.50
+            draw.line([(cx, cy), (cx, big * 0.32)], fill=fg, width=lw)
+            draw.line([(cx, cy), (big * 0.66, big * 0.58)], fill=fg, width=lw)
+
+        elif name == "help":
+            draw.ellipse([big * 0.16, big * 0.16, big * 0.84, big * 0.84], outline=fg, width=lw)
+            draw.arc([big * 0.35, big * 0.28, big * 0.65, big * 0.52], start=180, end=20, fill=fg, width=lw)
+            draw.line([(big * 0.50, big * 0.50), (big * 0.50, big * 0.60)], fill=fg, width=lw)
+            r_dot = max(2, int(lw * 0.65))
+            draw.ellipse([big * 0.50 - r_dot, big * 0.69 - r_dot, big * 0.50 + r_dot, big * 0.69 + r_dot], fill=fg)
+
+        elif name == "continue":
+            draw.rounded_rectangle([big * 0.20, big * 0.24, big * 0.30, big * 0.76], radius=2, fill=fg)
+            draw.polygon([(big * 0.40, big * 0.22), (big * 0.82, big * 0.50), (big * 0.40, big * 0.78)], fill=fg)
 
     pil_img = _get_or_render(key, size * 2, _render)
     return _ctk_img(pil_img, (size, size), master=master)

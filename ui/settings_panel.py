@@ -40,6 +40,8 @@ class InlineSettingsPanel(ctk.CTkFrame):
         on_pause: Optional[Callable[[], None]] = None,
         on_resume: Optional[Callable[[], None]] = None,
         on_stop: Optional[Callable[[], None]] = None,
+        on_open_guide: Optional[Callable[[], None]] = None,
+        on_open_history: Optional[Callable[[], None]] = None,
         **kwargs
     ):
         super().__init__(
@@ -62,6 +64,8 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self._on_pause = on_pause
         self._on_resume = on_resume
         self._on_stop = on_stop
+        self._on_open_guide_cb = on_open_guide
+        self._on_open_history_cb = on_open_history
 
         self._active_tab = "automation"
         self._tab_buttons: Dict[str, ctk.CTkButton] = {}
@@ -939,6 +943,55 @@ class InlineSettingsPanel(ctk.CTkFrame):
             command=self._handle_reset_defaults
         ).pack(anchor="w", padx=16, pady=(2, 16))
 
+        c3 = self._make_card(tab)
+        c3.pack(fill="x", padx=6, pady=8)
+        self._make_card_title(c3, "How to Use & Session Tools", "help", "#4F8CFF")
+
+        ctk.CTkLabel(
+            c3,
+            text="Open the animated step-by-step guide explaining every button, or browse past pasted/stopped scripts.",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color="#A4ADBD",
+            wraplength=320,
+            justify="left"
+        ).pack(anchor="w", padx=16, pady=(0, 10))
+
+        help_row = ctk.CTkFrame(c3, fg_color="transparent")
+        help_row.pack(fill="x", padx=16, pady=(0, 16))
+
+        self.btn_how_to_use = ctk.CTkButton(
+            help_row,
+            text=" How to Use (Animated Guide)",
+            image=self._icon("help", "#FFFFFF", 15),
+            compound="left",
+            height=34,
+            corner_radius=8,
+            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
+            fg_color="#4F8CFF",
+            hover_color="#3B7BE8",
+            text_color="#FFFFFF",
+            command=self._handle_open_guide
+        )
+        self.btn_how_to_use.pack(side="left", padx=(0, 8))
+
+        self.btn_panel_history = ctk.CTkButton(
+            help_row,
+            text=" History",
+            image=self._icon("history", "#E8ECF4", 14),
+            compound="left",
+            height=34,
+            width=96,
+            corner_radius=8,
+            font=ctk.CTkFont(family="Segoe UI", size=13),
+            fg_color="#272D39",
+            hover_color="#323947",
+            text_color="#E8ECF4",
+            border_width=1,
+            border_color="#343B49",
+            command=self._handle_open_history
+        )
+        self.btn_panel_history.pack(side="left")
+
     # =========================================================================
     # BOTTOM ACTION DOCK (Start Automation, Pause, Resume, Stop)
     # =========================================================================
@@ -1272,6 +1325,14 @@ class InlineSettingsPanel(ctk.CTkFrame):
                 self.ent_font_size.insert(0, str(fs))
         finally:
             self._loading_ui = False
+
+    def _handle_open_guide(self):
+        if self._on_open_guide_cb:
+            self._on_open_guide_cb()
+
+    def _handle_open_history(self):
+        if self._on_open_history_cb:
+            self._on_open_history_cb()
 
     def _handle_test_mouse_move(self):
         self._safe_update_test_mouse_btn(text=" Moving naturally...", state="disabled", fg_color="#3B7BE8")

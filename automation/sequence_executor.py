@@ -683,6 +683,7 @@ class SequenceExecutor:
                     mistake_chance=mistake_chance,
                     mistake_mode=mistake_mode,
                     tab_width=action.get("tab_width"),
+                    target_window=target_win,
                     progress_callback=char_telemetry_cb,
                     pause_event=self._pause_event,
                     stop_event=self._stop_event

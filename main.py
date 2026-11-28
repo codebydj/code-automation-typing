@@ -6,6 +6,7 @@ using exact character-by-character typing and natural human-like mouse movement.
 """
 
 import sys
+import ctypes
 import time
 import math
 import queue
@@ -16,12 +17,20 @@ from typing import Optional, Any, Callable, Dict, Tuple
 from tkinter import filedialog, messagebox
 import customtkinter as ctk
 
+# Ensure Windows taskbar pins/shows DeskPilot's custom DJ icon instead of Python's default icon
+if sys.platform == "win32":
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DeskPilot.Automation.App.1")
+    except Exception:
+        pass
+
 # Add project root to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import load_config, save_config, APP_VERSION, SEQUENCES_DIR
 from utils.logger import logger
 from utils.storage import create_sample_sequences_if_empty
+from utils.history_manager import history_manager
 from automation.safety import safety
 from automation.sequence_executor import executor, ExecutionState
 from automation.keyboard_controller import keyboard_ctrl
@@ -29,11 +38,14 @@ from automation.mouse_controller import mouse_ctrl
 from automation.hotkey_manager import HotkeyManager
 from automation.input_dispatcher import input_dispatcher
 
-# Core IDE Editor, Inline Settings Panel & Icons
+# Core IDE Editor, Inline Settings Panel, Dialogs & Icons
 from ui.ide_editor import IDECodeEditor
 from ui.settings_panel import InlineSettingsPanel
 from ui.settings_dialog import SettingsDialog
-from ui.icons import get_icon, get_app_logo_image, get_window_photo_icon
+from ui.history_dialog import HistoryDialog
+from ui.guide_dialog import HowToUseDialog
+from ui.tooltip import attach_tooltip
+from ui.icons import get_icon, get_app_logo_image, get_window_photo_icon, get_app_ico_path
 
 
 class _ModeSyncProxy:
@@ -152,19 +164,20 @@ class DeskPilotApp(ctk.CTk):
         height = max(740, app_cfg.get("window_height", 780))
         self.geometry(f"{width}x{height}")
         self.minsize(680, 540)
-        try:
-            self._app_photo_icon = get_window_photo_icon(master=self)
-            self.iconphoto(False, self._app_photo_icon)
-        except Exception:
-            pass
+        self._apply_app_icons()
 
         # Safety setup
         safety_cfg = self.config_data.get("safety", {})
         safety.set_failsafe(safety_cfg.get("failsafe", True))
 
-        # Checkpoint state
+        # Checkpoint & Continue-from-Stopped state
         self.checkpoint_char_index: Optional[int] = None
         self.checkpoint_line: Optional[int] = None
+        self.last_stopped_char_index: Optional[int] = None
+        self.last_stopped_line: Optional[int] = None
+        self._active_file_saved: bool = False
+        self._draft_save_after_id: Optional[str] = None
+        self._clock_refresh_after_id: Optional[str] = None
 
         # Live telemetry tracking
         self._typing_start_time: float = 0.0
@@ -201,18 +214,12 @@ class DeskPilotApp(ctk.CTk):
         # Wire up executor callbacks
         self._setup_executor_listeners()
 
-        # Load user's given code from sequences/demo if present
-        user_demo_file = SEQUENCES_DIR / "demo"
-        if user_demo_file.is_file():
-            try:
-                user_code = user_demo_file.read_text(encoding="utf-8")
-                self.panel_editor.set_code(user_code, "demo.py", "Python")
-                logger.info("SYSTEM", f"Loaded code from {user_demo_file.name} ({len(user_code)} chars).")
-            except Exception as e:
-                logger.warning("SYSTEM", f"Could not auto-load sequences/demo: {e}")
+        # Restore last active code session (saved or unsaved pasted code + stopped line highlight), else load demo
+        self._restore_initial_session()
 
-        # Update initial estimated time
+        # Update initial estimated time & wall-clock finish time
         self._update_estimated_time()
+        self._schedule_clock_refresh()
 
         # Register hotkeys (F5–F10 + global/window bindings)
         self._register_global_hotkeys()
@@ -225,6 +232,55 @@ class DeskPilotApp(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         logger.info("SYSTEM", f"DeskPilot v{APP_VERSION} initialized. Default typing speed: 3 chars/sec.")
+
+    def _apply_app_icons(self):
+        """Apply bundled DJ taskbar (.ico) and titlebar (.png) icons."""
+        try:
+            ico_path = get_app_ico_path()
+            if ico_path:
+                self.iconbitmap(default=ico_path)
+                self.after(60, lambda p=ico_path: self.iconbitmap(p) if not getattr(self, "_closing", False) and self.winfo_exists() else None)
+            self._app_photo_icon = get_window_photo_icon(master=self)
+            self.iconphoto(True, self._app_photo_icon)
+        except Exception:
+            pass
+
+    def _restore_initial_session(self):
+        """Auto-restore last active code session (even unsaved pasted code) and last stopped line."""
+        restored = history_manager.get_active_session()
+        if restored and restored.get("code"):
+            try:
+                code = restored["code"]
+                fname = restored.get("filename", "untitled.py")
+                lang = restored.get("language", "Python")
+                self._active_file_saved = bool(restored.get("saved", False))
+                self.panel_editor.set_code(code, fname, lang)
+
+                stopped_idx = int(restored.get("last_stopped_char_index") or 0)
+                stopped_ln = restored.get("last_stopped_line")
+                if 0 < stopped_idx < len(code):
+                    self.last_stopped_char_index = stopped_idx
+                    self.last_stopped_line = int(stopped_ln) if stopped_ln else (code[:stopped_idx].count("\n") + 1)
+                    self.panel_editor.set_stopped_line(self.last_stopped_line)
+                    self._refresh_continue_button()
+                    self.lbl_sb_status.configure(
+                        text=f" Restored {fname} • Last stopped at Line {self.last_stopped_line}",
+                        image=self._icon("dot", "#F5B942", 12),
+                        text_color="#F5B942"
+                    )
+                logger.info("SYSTEM", f"Restored previous code session '{fname}' ({len(code)} chars).")
+                return
+            except Exception as e:
+                logger.warning("SYSTEM", f"Could not restore previous session: {e}")
+
+        user_demo_file = SEQUENCES_DIR / "demo"
+        if user_demo_file.is_file():
+            try:
+                user_code = user_demo_file.read_text(encoding="utf-8")
+                self.panel_editor.set_code(user_code, "demo.py", "Python")
+                logger.info("SYSTEM", f"Loaded code from {user_demo_file.name} ({len(user_code)} chars).")
+            except Exception as e:
+                logger.warning("SYSTEM", f"Could not auto-load sequences/demo: {e}")
 
     # =========================================================================
     # 1. TOP TOOLBAR WITH FLEX WRAP
@@ -265,7 +321,7 @@ class DeskPilotApp(ctk.CTk):
         self.selectors_deck = self.util_deck
         self.right_deck = self.util_deck
 
-        # --- 1. Brand Deck (Logo + Title 18px + Subtitle) ---
+        # --- 1. Brand Deck (DJ Emblem + Title 18px) ---
         ctk.CTkLabel(
             self.brand_deck,
             text="",
@@ -277,53 +333,39 @@ class DeskPilotApp(ctk.CTk):
             text="DeskPilot",
             font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
             text_color="#E8ECF4"
-        ).pack(side="left", padx=(0, 6))
+        ).pack(side="left", padx=(0, 4))
 
-        ctk.CTkLabel(
-            self.brand_deck,
-            text="|",
-            font=ctk.CTkFont(size=14),
-            text_color="#343B49"
-        ).pack(side="left", padx=(0, 6))
-
-        ctk.CTkLabel(
-            self.brand_deck,
-            text="Automation",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color="#A4ADBD"
-        ).pack(side="left", padx=(0, 2))
-
-        # --- 2. File Deck (New, Open, Save) ---
+        # --- 2. File Deck (New, Open, Save, History) ---
         self.btn_new = ctk.CTkButton(
             self.file_deck,
             text=" New",
             image=self._icon("new_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             fg_color="#272D39",
             hover_color="#323947",
             text_color="#E8ECF4",
             border_width=1,
             border_color="#343B49",
             cursor="hand2",
-            width=72,
+            width=64,
             height=34,
             corner_radius=8,
             command=self._handle_new_file
         )
-        self.btn_new.pack(side="left", padx=(0, 4))
+        self.btn_new.pack(side="left", padx=(0, 3))
 
         self.btn_open = ctk.CTkButton(
             self.file_deck,
             text=" Open",
             image=self._icon("open_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             fg_color="#272D39",
             hover_color="#323947",
             text_color="#E8ECF4",
             cursor="hand2",
-            width=74,
+            width=68,
             height=34,
             corner_radius=8,
             border_width=1,
@@ -337,32 +379,51 @@ class DeskPilotApp(ctk.CTk):
             text=" Save",
             image=self._icon("save_file", "#E8ECF4", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             fg_color="#272D39",
             hover_color="#323947",
             text_color="#E8ECF4",
             cursor="hand2",
-            width=72,
+            width=64,
             height=34,
             corner_radius=8,
             border_width=1,
             border_color="#343B49",
             command=self._handle_save_file
         )
-        self.btn_save.pack(side="left", padx=(2, 0))
+        self.btn_save.pack(side="left", padx=2)
 
-        # --- 3. Checkpoint Deck ---
+        self.btn_history = ctk.CTkButton(
+            self.file_deck,
+            text=" History",
+            image=self._icon("history", "#36CFC9", 14),
+            compound="left",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            fg_color="#222733",
+            hover_color="#2E3545",
+            text_color="#E8ECF4",
+            cursor="hand2",
+            width=76,
+            height=34,
+            corner_radius=8,
+            border_width=1,
+            border_color="#343B49",
+            command=self._handle_open_history
+        )
+        self.btn_history.pack(side="left", padx=(2, 0))
+
+        # --- 3. Checkpoint & Continue Stopped Deck ---
         self.btn_checkpoint = ctk.CTkButton(
             self.checkpoint_deck,
             text=" Checkpoint: 00:00",
             image=self._icon("checkpoint_ok", "#22C55E", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
+            font=ctk.CTkFont(family="Segoe UI", size=12),
             fg_color="#1B2B24",
             hover_color="#23382F",
             text_color="#22C55E",
             cursor="hand2",
-            width=148,
+            width=138,
             height=34,
             corner_radius=8,
             border_width=1,
@@ -379,7 +440,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#3B2429",
             text_color="#EF5350",
             cursor="hand2",
-            width=28,
+            width=26,
             height=34,
             corner_radius=6,
             border_width=1,
@@ -387,18 +448,38 @@ class DeskPilotApp(ctk.CTk):
             command=self._clear_checkpoint
         )
 
-        # --- 4. Estimated Time Deck ---
+        self.btn_continue_stopped = ctk.CTkButton(
+            self.checkpoint_deck,
+            text=" Continue",
+            image=self._icon("continue", "#A4ADBD", 13),
+            compound="left",
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            fg_color="#222733",
+            hover_color="#2E3545",
+            text_color="#A4ADBD",
+            cursor="hand2",
+            width=92,
+            height=34,
+            corner_radius=8,
+            border_width=1,
+            border_color="#343B49",
+            state="disabled",
+            command=self._handle_continue_stopped
+        )
+        self.btn_continue_stopped.pack(side="left", padx=(3, 0))
+
+        # --- 4. Estimated Time + Wall Clock Finish Deck ---
         self.btn_est_time = ctk.CTkButton(
             self.est_deck,
-            text=" Est: 00:00:00",
+            text=" Est: 00:00:00 · --:--",
             image=self._icon("clock", "#36CFC9", 14),
             compound="left",
-            font=ctk.CTkFont(family="Consolas", size=13, weight="bold"),
+            font=ctk.CTkFont(family="Consolas", size=12, weight="bold"),
             fg_color="#222733",
             hover_color="#2B3240",
             text_color="#E8ECF4",
             cursor="hand2",
-            width=142,
+            width=180,
             height=34,
             corner_radius=8,
             border_width=1,
@@ -408,14 +489,12 @@ class DeskPilotApp(ctk.CTk):
         self.btn_est_time.pack(side="left")
 
         # --- 5. Hotkeys Pill Deck ---
-        ctk.CTkLabel(
-            self.hotkeys_deck,
-            text="Keys:",
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color="#A4ADBD"
-        ).pack(side="left", padx=(0, 4))
-
-        for hk_label, hk_key in [("Start", "F5"), ("Pause", "F6"), ("Stop", "F8")]:
+        hotkey_pills = []
+        for hk_label, hk_key, hk_desc in [
+            ("Start", "F5", "Start typing automation (global shortcut F5)"),
+            ("Pause", "F6", "Pause typing at current character (global shortcut F6)"),
+            ("Stop", "F8", "Stop typing safely & save stopped line (global shortcut F8)"),
+        ]:
             pill = ctk.CTkFrame(
                 self.hotkeys_deck,
                 fg_color="#222733",
@@ -441,15 +520,16 @@ class DeskPilotApp(ctk.CTk):
                 padx=4,
                 pady=1
             ).pack(side="left", padx=(0, 5), pady=2)
+            hotkey_pills.append((pill, hk_desc))
 
-        # --- 6. Utilities & Settings Panel Toggle Deck ---
+        # --- 6. Utilities, Guide & Settings Panel Toggle Deck ---
         self.btn_rest_pause = ctk.CTkButton(
             self.util_deck,
             text=" Rest: ON" if self._random_pause_enabled else " Rest: OFF",
             image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            width=92,
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            width=84,
             height=34,
             fg_color="#1B2B24" if self._random_pause_enabled else "#272D39",
             hover_color="#23382F" if self._random_pause_enabled else "#323947",
@@ -460,15 +540,34 @@ class DeskPilotApp(ctk.CTk):
             border_color="#2E5442" if self._random_pause_enabled else "#343B49",
             command=self._handle_toggle_rest_pause
         )
-        self.btn_rest_pause.pack(side="left", padx=(0, 4))
+        self.btn_rest_pause.pack(side="left", padx=(0, 3))
+
+        self.btn_guide = ctk.CTkButton(
+            self.util_deck,
+            text=" Guide",
+            image=self._icon("help", "#E8ECF4", 14),
+            compound="left",
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            width=72,
+            height=34,
+            fg_color="#222733",
+            hover_color="#2E3545",
+            text_color="#E8ECF4",
+            cursor="hand2",
+            corner_radius=8,
+            border_width=1,
+            border_color="#343B49",
+            command=self._handle_open_guide
+        )
+        self.btn_guide.pack(side="left", padx=(0, 3))
 
         self.btn_settings = ctk.CTkButton(
             self.util_deck,
             text=" Settings",
             image=self._icon("settings", "#4F8CFF", 14),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-            width=100,
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            width=90,
             height=34,
             fg_color="#272D39",
             hover_color="#323947",
@@ -480,6 +579,21 @@ class DeskPilotApp(ctk.CTk):
             command=self._handle_toggle_settings_panel
         )
         self.btn_settings.pack(side="left")
+
+        # Attach clear descriptive hover tooltips to every header button & control
+        attach_tooltip(self.btn_new, "New Script — Clear editor and create a blank code draft")
+        attach_tooltip(self.btn_open, "Open File — Load code from disk smoothly without UI freeze")
+        attach_tooltip(self.btn_save, "Save File (F9) — Save current code to disk")
+        attach_tooltip(self.btn_history, "Code History — Reopen saved or unsaved pasted code & stopped lines")
+        attach_tooltip(self.btn_checkpoint, "Checkpoint (F10) — Mark active line to start/resume from here")
+        attach_tooltip(self.btn_clear_checkpoint, "Clear Checkpoint — Reset start point back to Line 1")
+        attach_tooltip(self.btn_continue_stopped, "Continue Stopped — Start typing right from the last stopped line")
+        attach_tooltip(self.btn_est_time, "Estimated Duration & Clock ETA — Shows duration and hh:mm AM/PM finish time if started now")
+        attach_tooltip(self.btn_rest_pause, "Rest Break Toggle — Enable/disable automatic human rest pauses")
+        attach_tooltip(self.btn_guide, "How to Use Guide — Step-by-step animated button guide")
+        attach_tooltip(self.btn_settings, "Toggle Settings Panel (Ctrl+,) — Show or collapse right Settings panel")
+        for pill_widget, pill_desc in hotkey_pills:
+            attach_tooltip(pill_widget, pill_desc)
 
         # Initial responsive reflow and window configure/map listeners
         self._navbar_reflow_timer = None
@@ -608,7 +722,9 @@ class DeskPilotApp(ctk.CTk):
             on_start=self._handle_start_automation,
             on_pause=self._handle_pause_automation,
             on_resume=self._handle_resume_automation,
-            on_stop=self._handle_stop_automation
+            on_stop=self._handle_stop_automation,
+            on_open_guide=self._handle_open_guide,
+            on_open_history=self._handle_open_history
         )
         self.panel_settings.pack(fill="both", expand=True)
 
@@ -872,9 +988,14 @@ class DeskPilotApp(ctk.CTk):
         tot_lines = getattr(self, "_cached_total_lines", 0)
         if tot_lines <= 0:
             tot_lines = self.panel_editor.get_code().count("\n") + 1
+        tot_chars = max(1, getattr(self, "_cached_total_chars", total_chars))
+        tot_secs = getattr(self, "_cached_total_seconds", 0)
+        rem_secs = int(tot_secs * max(0.0, 1.0 - (char_idx / tot_chars)))
+        from automation.timing_controller import timing_controller
+        finish_clock = timing_controller.format_completion_clock(rem_secs)
         self.lbl_sb_lines.configure(text=f"Line: {line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: {pct:.1f}% ({char_idx} / {total_chars} chars)")
-        self.lbl_sb_time.configure(text=f" Time: {rem_time} • Elapsed: {el_time}")
+        self.lbl_sb_time.configure(text=f" Time: {rem_time} (Ends {finish_clock}) • Elapsed: {el_time}")
         if self._is_difficulty_mode() and cat and executor.get_state() == ExecutionState.RUNNING:
             disp_c = repr(ch)[1:-1] if ch else ""
             self.lbl_sb_status.configure(
@@ -946,21 +1067,29 @@ class DeskPilotApp(ctk.CTk):
                 tot_lines = code.count("\n") + 1
                 self.lbl_sb_lines.configure(text=f"Line: {tot_lines} / {tot_lines}")
                 self.lbl_sb_progress.configure(text=f"Progress: 100.0% ({tot_chars} / {tot_chars} chars)")
-                # Clear checkpoint upon full completion
+                # Clear checkpoint & stopped marker upon full completion
+                self.last_stopped_char_index = None
+                self.last_stopped_line = None
+                self.panel_editor.clear_stopped_line()
+                history_manager.clear_stopped_position()
+                self._refresh_continue_button()
                 self._clear_checkpoint()
                 if self.config_data.get("safety", {}).get("beep_on_countdown", True):
                     threading.Thread(target=self._play_chime, args=("complete",), daemon=True).start()
             elif state == ExecutionState.EMERGENCY_STOPPED:
+                self._record_stopped_progress()
                 self.lbl_sb_status.configure(
-                    text=" EMERGENCY STOP (Inputs Released)",
+                    text=f" EMERGENCY STOP at Line {self._last_typed_line} (Inputs Released)",
                     image=self._icon("dot", "#EF5350", 12),
                     text_color="#EF5350"
                 )
             elif state == ExecutionState.STOPPED:
+                self._record_stopped_progress()
+                st_line = self.last_stopped_line or self._last_typed_line
                 self.lbl_sb_status.configure(
-                    text=" Stopped",
-                    image=self._icon("dot", "#A4ADBD", 12),
-                    text_color="#A4ADBD"
+                    text=f" Stopped at Line {st_line} (Click Continue to resume)",
+                    image=self._icon("dot", "#F5B942", 12),
+                    text_color="#F5B942"
                 )
             else:
                 self.lbl_sb_status.configure(
@@ -1272,9 +1401,14 @@ class DeskPilotApp(ctk.CTk):
     # =========================================================================
 
     def _handle_new_file(self):
-        """Reset editor, checkpoint, and estimates."""
+        """Reset editor, checkpoint, stopped marker, and estimates."""
         self._clear_checkpoint()
+        self.last_stopped_char_index = None
+        self.last_stopped_line = None
+        self._active_file_saved = False
         self.panel_editor.set_code("", "untitled.py", "Python")
+        self._refresh_continue_button()
+        history_manager.save_session(code="", filename="untitled.py", language="Python", record_in_history=False)
         self._update_estimated_time()
         self.lbl_sb_status.configure(
             text=" Ready to automate...",
@@ -1283,7 +1417,7 @@ class DeskPilotApp(ctk.CTk):
         )
 
     def _handle_open_file(self):
-        """Open source code file into editor."""
+        """Open source code file asynchronously so large files never freeze or lag UI."""
         file_path = filedialog.askopenfilename(
             title="Open Script File",
             filetypes=[
@@ -1294,17 +1428,65 @@ class DeskPilotApp(ctk.CTk):
             ],
             parent=self
         )
-        if file_path:
-            p = Path(file_path)
+        if not file_path:
+            return
+        p = Path(file_path)
+        ext = p.suffix.lower()
+        lang_map = {".py": "Python", ".js": "JavaScript", ".html": "HTML", ".css": "CSS", ".sql": "SQL"}
+        lang = lang_map.get(ext, "Plain Text")
+
+        def _apply_loaded(content: str):
+            if getattr(self, "_closing", False) or not self.winfo_exists():
+                return
+            self._clear_checkpoint()
+            self.last_stopped_char_index = None
+            self.last_stopped_line = None
+            self._active_file_saved = True
+            self.panel_editor.set_code(content, p.name, lang)
+            history_manager.save_session(
+                code=content,
+                filename=p.name,
+                language=lang,
+                last_stopped_char_index=0,
+                last_stopped_line=None,
+                is_saved=True,
+                record_in_history=True
+            )
+            self._refresh_continue_button()
+            self._update_estimated_time()
+            self.lbl_sb_status.configure(
+                text=f" Loaded {p.name}",
+                image=self._icon("dot", "#22C55E", 12),
+                text_color="#E8ECF4"
+            )
+            logger.info("SYSTEM", f"Opened file: {p.name} ({len(content)} chars)")
+
+        try:
+            file_size = p.stat().st_size
+        except Exception:
+            file_size = 0
+
+        if file_size > 128 * 1024:
+            self.lbl_sb_status.configure(
+                text=f" Loading {p.name}...",
+                image=self._icon("dot", "#4F8CFF", 12),
+                text_color="#4F8CFF"
+            )
+
+            def _bg_read():
+                try:
+                    content = p.read_text(encoding="utf-8", errors="replace")
+                    self._ui_actions.put(lambda c=content: _apply_loaded(c))
+                except Exception as exc:
+                    self._ui_actions.put(
+                        lambda e=exc: messagebox.showerror("File Error", f"Could not read file: {e}", parent=self)
+                    )
+
+            threading.Thread(target=_bg_read, daemon=True, name="DeskPilot-FileLoader").start()
+        else:
             try:
                 content = p.read_text(encoding="utf-8", errors="replace")
-                ext = p.suffix.lower()
-                lang_map = {".py": "Python", ".js": "JavaScript", ".html": "HTML", ".css": "CSS", ".sql": "SQL"}
-                lang = lang_map.get(ext, "Plain Text")
-                self._clear_checkpoint()
-                self.panel_editor.set_code(content, p.name, lang)
-                self._update_estimated_time()
-                logger.info("SYSTEM", f"Opened file: {p.name}")
+                _apply_loaded(content)
             except Exception as e:
                 messagebox.showerror("File Error", f"Could not read file: {e}", parent=self)
 
@@ -1324,22 +1506,174 @@ class DeskPilotApp(ctk.CTk):
         if file_path:
             p = Path(file_path)
             try:
-                p.write_text(self.panel_editor.get_code(), encoding="utf-8")
+                code_txt = self.panel_editor.get_code()
+                p.write_text(code_txt, encoding="utf-8")
                 self.panel_editor.current_filename = p.name
                 self.panel_editor.lbl_tab.configure(text=f" {p.name}")
+                self._active_file_saved = True
+                history_manager.save_session(
+                    code=code_txt,
+                    filename=p.name,
+                    language=getattr(self.panel_editor, "current_language", "Python"),
+                    last_stopped_char_index=self.last_stopped_char_index,
+                    last_stopped_line=self.last_stopped_line,
+                    is_saved=True,
+                    record_in_history=True
+                )
                 logger.info("SYSTEM", f"Saved file: {p.name}")
             except Exception as e:
                 messagebox.showerror("File Error", f"Could not save file: {e}", parent=self)
+
+    def _record_stopped_progress(self):
+        """Record exact stopped line/char position cleanly for highlighting & Continue."""
+        if not hasattr(self, "panel_editor"):
+            return
+        code = self.panel_editor.get_code()
+        idx = int(getattr(self, "_last_typed_index", 0) or 0)
+        if code and 0 < idx < len(code):
+            line_num = int(getattr(self, "_last_typed_line", 0) or (code[:idx].count("\n") + 1))
+            self.last_stopped_char_index = idx
+            self.last_stopped_line = line_num
+            self.panel_editor.set_stopped_line(line_num)
+            history_manager.update_stopped_position(
+                code=code,
+                filename=getattr(self.panel_editor, "current_filename", "untitled.py"),
+                language=getattr(self.panel_editor, "current_language", "Python"),
+                stopped_char_index=idx,
+                stopped_line=line_num,
+            )
+            self._refresh_continue_button()
+
+    def _refresh_continue_button(self):
+        """Enable/disable and style the Continue toolbar button based on last stopped state."""
+        if not hasattr(self, "btn_continue_stopped"):
+            return
+        idx = int(getattr(self, "last_stopped_char_index", 0) or 0)
+        ln = getattr(self, "last_stopped_line", None)
+        code = self.panel_editor.get_code() if hasattr(self, "panel_editor") else ""
+        if code and 0 < idx < len(code) and ln:
+            self.btn_continue_stopped.configure(
+                state="normal",
+                text=f" Continue L{ln}",
+                image=self._icon("continue", "#FFFFFF", 13),
+                fg_color="#382A16",
+                hover_color="#4E3A1E",
+                text_color="#F5B942",
+                border_color="#F5B942",
+            )
+        else:
+            self.btn_continue_stopped.configure(
+                state="disabled",
+                text=" Continue",
+                image=self._icon("continue", "#A4ADBD", 13),
+                fg_color="#222733",
+                hover_color="#2E3545",
+                text_color="#A4ADBD",
+                border_color="#343B49",
+            )
+
+    def _handle_continue_stopped(self):
+        """Continue automation directly from the last stopped line/character."""
+        code = self.panel_editor.get_code()
+        idx = int(getattr(self, "last_stopped_char_index", 0) or 0)
+        if not code or idx <= 0 or idx >= len(code):
+            messagebox.showinfo(
+                "Continue Stopped",
+                "No partial stopped session found for the current code. Use Start Automation to begin from Line 1.",
+                parent=self
+            )
+            return
+        line_num = self.last_stopped_line or (code[:idx].count("\n") + 1)
+        self.checkpoint_char_index = idx
+        self.checkpoint_line = line_num
+        self.btn_checkpoint.configure(
+            text=f" Resume: L{line_num}",
+            image=self._icon("checkpoint_ok", "#36CFC9", 14),
+            fg_color="#1D2A42",
+            hover_color="#273A5C",
+            text_color="#36CFC9",
+            border_color="#4F8CFF"
+        )
+        self.btn_clear_checkpoint.pack(side="left", padx=(2, 0))
+        self._handle_start_automation()
+
+    def _handle_open_history(self):
+        """Open Code Session History modal dialog."""
+        self._flush_active_draft(record_in_history=True)
+
+        def _on_pick_entry(entry: dict, auto_continue: bool):
+            code = entry.get("code", "")
+            fname = entry.get("filename", "untitled.py")
+            lang = entry.get("language", "Python")
+            stopped_idx = int(entry.get("last_stopped_char_index") or 0)
+            stopped_ln = entry.get("last_stopped_line")
+            self._clear_checkpoint()
+            self._active_file_saved = bool(entry.get("saved", False))
+            self.panel_editor.set_code(code, fname, lang)
+            if 0 < stopped_idx < len(code):
+                self.last_stopped_char_index = stopped_idx
+                self.last_stopped_line = int(stopped_ln) if stopped_ln else (code[:stopped_idx].count("\n") + 1)
+                self.panel_editor.set_stopped_line(self.last_stopped_line)
+            else:
+                self.last_stopped_char_index = None
+                self.last_stopped_line = None
+            history_manager.save_session(
+                code=code,
+                filename=fname,
+                language=lang,
+                last_stopped_char_index=self.last_stopped_char_index,
+                last_stopped_line=self.last_stopped_line,
+                is_saved=self._active_file_saved,
+                record_in_history=False
+            )
+            self._refresh_continue_button()
+            self._update_estimated_time()
+            if auto_continue and self.last_stopped_char_index:
+                self._handle_continue_stopped()
+
+        HistoryDialog(self, on_open_entry=_on_pick_entry)
+
+    def _handle_open_guide(self):
+        """Open Interactive Button Guide & Animated Walkthrough popup."""
+        HowToUseDialog(self)
+
+    def _flush_active_draft(self, record_in_history: bool = True):
+        """Persist current editor buffer (saved or pasted/unsaved) cleanly to disk."""
+        if not hasattr(self, "panel_editor"):
+            return
+        code = self.panel_editor.get_code()
+        history_manager.save_session(
+            code=code,
+            filename=getattr(self.panel_editor, "current_filename", "untitled.py"),
+            language=getattr(self.panel_editor, "current_language", "Python"),
+            last_stopped_char_index=self.last_stopped_char_index,
+            last_stopped_line=self.last_stopped_line,
+            is_saved=getattr(self, "_active_file_saved", False),
+            record_in_history=record_in_history,
+        )
 
     def _handle_calc_time(self):
         """Show full estimated time breakdown dialog."""
         self.panel_editor.calculate_estimated_time(show_dialog=True)
 
     def _on_editor_code_changed(self, code: str):
-        """Update line counts and estimated time when editor text is edited."""
+        """Update line counts, estimated time, and auto-save pasted draft when editor text changes."""
         if not hasattr(self, "panel_editor"):
             return
+        self._active_file_saved = False
+        if self.last_stopped_char_index and len(code) <= self.last_stopped_char_index:
+            self.last_stopped_char_index = None
+            self.last_stopped_line = None
+            self.panel_editor.clear_stopped_line()
+        self._refresh_continue_button()
         self._update_estimated_time()
+        if getattr(self, "_draft_save_after_id", None):
+            try:
+                self.after_cancel(self._draft_save_after_id)
+            except Exception:
+                pass
+        if not getattr(self, "_closing", False) and self.winfo_exists():
+            self._draft_save_after_id = self.after(700, lambda: self._flush_active_draft(record_in_history=True))
 
     def _handle_open_settings(self):
         """Ensure inline Settings panel is visible and focused (Ctrl+,)."""
@@ -1492,7 +1826,7 @@ class DeskPilotApp(ctk.CTk):
 
         from automation.timing_controller import timing_controller
         cd_secs = self._get_current_countdown_seconds() if hasattr(self, "_get_current_countdown_seconds") else 3
-        _, est_time_str = timing_controller.calculate_sequence_estimate(
+        tot_secs, est_time_str = timing_controller.calculate_sequence_estimate(
             text=code,
             cps=speed_cps,
             countdown_seconds=cd_secs,
@@ -1504,12 +1838,30 @@ class DeskPilotApp(ctk.CTk):
             rest_interval_lines=rest_interval,
             rest_duration_seconds=rest_duration
         )
-        self.btn_est_time.configure(text=f" Est: {est_time_str}")
+        finish_clock = timing_controller.format_completion_clock(tot_secs) if code.strip() else "--:--"
+        self._cached_est_seconds_idle = tot_secs
+        self._cached_est_str_idle = est_time_str
+        self.btn_est_time.configure(text=f" Est: {est_time_str} · {finish_clock}")
 
         if executor.get_state() in (ExecutionState.IDLE, ExecutionState.STOPPED):
             self.lbl_sb_lines.configure(text=f"Line: 1 / {max(1, lines)}")
             self.lbl_sb_progress.configure(text=f"Progress: 0.0% (0 / {chars} chars)")
-            self.lbl_sb_time.configure(text=f" Time: {est_time_str} • Elapsed: 00:00:00")
+            self.lbl_sb_time.configure(text=f" Time: {est_time_str} (Ends {finish_clock}) • Elapsed: 00:00:00")
+
+    def _schedule_clock_refresh(self):
+        """Keep predicted AM/PM completion clock fresh every 20 seconds when idle."""
+        if getattr(self, "_closing", False) or not self.winfo_exists():
+            return
+        if executor.get_state() in (ExecutionState.IDLE, ExecutionState.STOPPED):
+            tot_secs = getattr(self, "_cached_est_seconds_idle", 0)
+            est_str = getattr(self, "_cached_est_str_idle", "00:00:00")
+            code = self.panel_editor.get_code() if hasattr(self, "panel_editor") else ""
+            if code.strip():
+                from automation.timing_controller import timing_controller
+                finish_clock = timing_controller.format_completion_clock(tot_secs)
+                self.btn_est_time.configure(text=f" Est: {est_str} · {finish_clock}")
+                self.lbl_sb_time.configure(text=f" Time: {est_str} (Ends {finish_clock}) • Elapsed: 00:00:00")
+        self._clock_refresh_after_id = self.after(20000, self._schedule_clock_refresh)
 
     # =========================================================================
     # 7. HOTKEYS (F5–F10 + GLOBAL/WINDOW HOOKS)
@@ -1662,7 +2014,7 @@ class DeskPilotApp(ctk.CTk):
 
     def destroy(self):
         self._closing = True
-        for timer_attr in ("_ui_drain_after_id", "_navbar_reflow_timer"):
+        for timer_attr in ("_ui_drain_after_id", "_navbar_reflow_timer", "_draft_save_after_id", "_clock_refresh_after_id"):
             tid = getattr(self, timer_attr, None)
             if tid:
                 try:
@@ -1676,12 +2028,12 @@ class DeskPilotApp(ctk.CTk):
             pass
 
     def _on_close(self):
-        """Clean shutdown releasing hotkeys, workers, and hardware states."""
+        """Clean shutdown persisting code/stopped state and releasing hotkeys, workers, and hardware states."""
         if getattr(self, "_already_closing", False):
             return
         self._already_closing = True
         self._closing = True
-        for timer_attr in ("_ui_drain_after_id", "_navbar_reflow_timer"):
+        for timer_attr in ("_ui_drain_after_id", "_navbar_reflow_timer", "_draft_save_after_id", "_clock_refresh_after_id"):
             tid = getattr(self, timer_attr, None)
             if tid:
                 try:
@@ -1689,6 +2041,13 @@ class DeskPilotApp(ctk.CTk):
                 except Exception:
                     pass
                 setattr(self, timer_attr, None)
+        try:
+            if executor.get_state() in (ExecutionState.RUNNING, ExecutionState.PAUSED, ExecutionState.REST_PAUSED, ExecutionState.COUNTDOWN):
+                self._record_stopped_progress()
+            else:
+                self._flush_active_draft(record_in_history=True)
+        except Exception:
+            pass
         try:
             self.hotkey_manager.unregister()
             executor.stop()

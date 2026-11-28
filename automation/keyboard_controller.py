@@ -343,7 +343,8 @@ class KeyboardController:
         pause_event: Optional[threading.Event] = None,
         stop_event: Optional[threading.Event] = None,
         tab_width: Optional[int] = None,
-        use_difficulty: Optional[bool] = None
+        use_difficulty: Optional[bool] = None,
+        target_window: Optional[str] = None
     ) -> bool:
         """
         Type multiline text at a configurable cadence (Fixed 3 CPS average or
@@ -398,19 +399,28 @@ class KeyboardController:
             f"mistake_mode={mistake_mode}, smart_indent={smart_indent})."
         )
 
-        # Smart Indentation Tracking (Relative Delta Engine)
+        # Smart Indentation Tracking (Multi-Language + VS Code IDE Alignment Engine)
         effective_tab_width = tab_width if tab_width is not None and 1 <= tab_width <= 8 else 4
+        target_win_lower = str(target_window or "").strip().lower()
+        is_vscode_ide = any(tok in target_win_lower for tok in ("vs code", "vscode", "visual studio code"))
+
         editor_indent = 0
         skip_indent_indices = set()
         line_dedents: Dict[int, Tuple[int, int]] = {}  # line_start_idx -> (dedent_tabs, rem_bk)
 
         if smart_indent:
             curr_pos = 0
+            line_num = 0
+            prev_had_possible_indent = False
+            max_seen_indent = 0
+            unclosed_stack = []
+
             while curr_pos < total_chars:
                 line_nl = text.find("\n", curr_pos)
                 if line_nl == -1:
                     line_nl = total_chars
                 line_str = text[curr_pos:line_nl]
+                line_num += 1
 
                 lead_spaces = 0
                 for c in line_str:
@@ -420,27 +430,86 @@ class KeyboardController:
                         lead_spaces += effective_tab_width
                     else:
                         break
-
+                max_seen_indent = max(max_seen_indent, lead_spaces)
                 stripped_line = line_str.strip()
+
+                if is_vscode_ide:
+                    # In VS Code, extensions auto-indent after ':' blocks, unclosed '[' / '(' (e.g. arr = [1,2,...),
+                    # HTML tags, '{', or carry prior line indent forward unpredictably.
+                    # Safely reset the newly opened line to Column 0 with Shift+Tab (never BackSpace) whenever
+                    # previous lines could leave IDE indentation, then type exact source leading spaces verbatim.
+                    if line_num > 1 and stripped_line and prev_had_possible_indent:
+                        clear_tabs = max(3, (max_seen_indent // effective_tab_width) + 2)
+                        line_dedents[curr_pos] = (min(8, clear_tabs), 0)
+                else:
+                    if stripped_line:
+                        if stripped_line.startswith(("}", ")", "]", "</", "elif ", "elif:", "else:", "except", "finally:")):
+                            editor_indent = max(0, editor_indent - effective_tab_width)
+
+                        delta, dedent_tabs, rem_bk = self.calculate_indent_delta(
+                            lead_spaces, editor_indent, effective_tab_width
+                        )
+                        if curr_pos > 0 and (dedent_tabs > 0 or rem_bk > 0):
+                            line_dedents[curr_pos] = (dedent_tabs, rem_bk)
+
+                        if curr_pos > 0:
+                            satisfied_spaces = min(lead_spaces, editor_indent)
+                            for s_idx in range(curr_pos, curr_pos + satisfied_spaces):
+                                skip_indent_indices.add(s_idx)
+
+                # Track bracket stack & language openers to predict next line's IDE auto-indent
                 if stripped_line:
-                    if stripped_line.startswith(("}", ")", "]")):
-                        editor_indent = max(0, editor_indent - effective_tab_width)
+                    in_quote = None
+                    escaped = False
+                    for col_i, ch_tok in enumerate(line_str):
+                        if escaped:
+                            escaped = False
+                            continue
+                        if ch_tok == "\\":
+                            escaped = True
+                            continue
+                        if ch_tok in ("'", '"', "`"):
+                            if in_quote is None:
+                                in_quote = ch_tok
+                            elif in_quote == ch_tok:
+                                in_quote = None
+                            continue
+                        if in_quote is not None:
+                            continue
+                        if ch_tok == "#" or (ch_tok == "/" and col_i + 1 < len(line_str) and line_str[col_i + 1] == "/"):
+                            break
+                        if ch_tok in ("(", "[", "{"):
+                            unclosed_stack.append(col_i + 1)
+                        elif ch_tok in (")", "]", "}") and unclosed_stack:
+                            unclosed_stack.pop()
 
-                    delta, dedent_tabs, rem_bk = self.calculate_indent_delta(
-                        lead_spaces, editor_indent, effective_tab_width
+                    opens_block = stripped_line.endswith(("{", "(", "[", ":"))
+                    opens_html = (
+                        stripped_line.startswith("<")
+                        and not stripped_line.startswith(("</", "<!", "<?"))
+                        and not stripped_line.endswith("/>")
+                        and "</" not in stripped_line
+                        and stripped_line.endswith(">")
                     )
-                    if dedent_tabs > 0 or rem_bk > 0:
-                        line_dedents[curr_pos] = (dedent_tabs, rem_bk)
-
-                    satisfied_spaces = min(lead_spaces, editor_indent)
-                    for s_idx in range(curr_pos, curr_pos + satisfied_spaces):
-                        skip_indent_indices.add(s_idx)
-
-                    if stripped_line.endswith(("{", "(", "[", ":")):
+                    if unclosed_stack:
+                        hanging_col = unclosed_stack[-1]
+                        max_seen_indent = max(max_seen_indent, hanging_col)
+                        editor_indent = max(lead_spaces + effective_tab_width, hanging_col)
+                        prev_had_possible_indent = True
+                    elif opens_block or opens_html:
                         editor_indent = lead_spaces + effective_tab_width
+                        prev_had_possible_indent = True
+                    elif stripped_line.startswith(("return", "break", "continue", "pass", "raise")):
+                        editor_indent = max(0, lead_spaces - effective_tab_width)
+                        prev_had_possible_indent = lead_spaces > 0
                     else:
                         editor_indent = lead_spaces
+                        prev_had_possible_indent = lead_spaces > 0
+                else:
+                    prev_had_possible_indent = prev_had_possible_indent or (editor_indent > 0)
 
+                if line_nl == total_chars:
+                    break
                 curr_pos = line_nl + 1
 
         try:
