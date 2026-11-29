@@ -24,18 +24,18 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Continuous Demo Cursor Tester (2–33s):** Built directly into **Settings → Mouse** to continuously observe random natural cursor moves at custom `2s–33s` intervals until you click **Stop Demo**.
 - **100% Non-Destructive:** Clicking, dragging, and scrolling methods are removed from `MouseController` so IDE focus and caret placement are never disrupted.
 
-### 5. Estimated Time (`hh mm`), Rest ON/OFF & 10h Today/Tmrw Window
-- **Top Toolbar Est Badge:** Displays total estimated duration cleanly in **`HHh MMm`** format along with **`Today` / `Tmrw hh:mm AM/PM`** completion clock times for **BOTH Rest ON and Rest OFF**, plus the live **Now → 10h completion time** (`Now hh:mm AM/PM → 10h: Today/Tmrw hh:mm AM/PM`).
+### 5. Estimated Time (`est: hh mm | upto 10hr hh mm ap/pm`)
+- **Top Toolbar Est Badge:** Displays total estimated duration in **`est: HHh MMm`** alongside the live **`upto 10hr Today/Tmrw hh:mm AM/PM`** clock time (`est: 02h 15m | upto 10hr Tmrw 5:22 AM`), with full **Rest ON vs Rest OFF** comparisons on hover and click.
 
 ### 6. Auto Pause & Auto Resume Focus Guard (VS Code & Notepad)
 - **Toolbar `Auto Pause/Resume: ON / OFF` Pill:** Located directly beside **Rest** in the top toolbar. When active during typing, monitors foreground focus every 250ms: switching away from **VS Code** or **Notepad** (e.g., **WhatsApp** or **Windows Search**) pauses automatically, and returning focus to **VS Code** or **Notepad** automatically resumes typing right where it paused (manual `F6` pauses stay respected).
 
-### 6. Code History, Unsaved Recovery & Continue Stopped Line
+### 7. Code History, Unsaved Recovery & Continue Stopped Line
 - **Automatic Draft & File History:** Even if you paste code without saving to disk and close DeskPilot, reopening restores your last buffer automatically.
 - **Stopped Line Highlight & Resume Button:** Stopping mid-file highlights the last stopped line in amber in the editor and enables the tactile **Resume `L<N>`** button to continue straight from that exact character.
 - **History Browser:** Browse up to 25 saved and pasted sessions in **HistoryDialog**, inspect stopped lines, and reopen or continue directly.
 
-### 7. Studio Flat Icons, Responsive Split UI & 12-Step Animated Guide
+### 8. DeskPilot v2.0.0 Flat Icons, Responsive Split UI & 12-Step Animated Guide
 - **Flat Vector Icon Set & Custom Windows Taskbar Icon:** Uses crisp 8× supersampled flat icons (`ui/icons.py`), pill-bordered hover controls and 3D tactile action buttons (`ui/button_styles.py`), plus multi-size `ui/assets/photos.ico` taskbar integration.
 - **Non-Blocking Large File Open:** Reads files over 128 KB off the UI thread with incremental chunked highlighting so the window stays responsive.
 - **12-Step Interactive Animated Button Guide:** Open **Guide** in the top toolbar (or **Settings → General → How to Use Guide**) for a sequential, button-by-button explanation paired with live animated Canvas previews for every control.
@@ -51,7 +51,7 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Save (`F9`):** Save current editor code to disk and update History.
 - **History:** Open saved/pasted snippet history and jump straight to stopped lines.
 - **Resume / Continue:** Enabled automatically whenever code was stopped mid-run; resumes directly from the highlighted stopped line.
-- **Time Badge (`00h 00m · ON / OFF · Now → 10h`):** Unified `hh mm` duration, Rest ON/OFF comparison, and live `Now → +10h` (`Today`/`Tmrw hh:mm AM/PM`) finish badge; click for full breakdown.
+- **Time Badge (`est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM`):** Unified duration + +10hr completion badge; hover or click for full Rest ON vs Rest OFF breakdown.
 - **Rest: ON / OFF:** Toggle automatic human rest pauses cleanly from the header.
 - **Auto Pause/Resume: ON / OFF:** Focus guard beside **Rest** that auto-pauses typing outside VS Code/Notepad and auto-resumes when refocused.
 - **Guide:** Open the 12-step animated Button Guide (`HowToUseDialog`).

@@ -64,13 +64,12 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "estimated_clock",
-        "title": "5. Estimated Time (hh mm) & 10h Today/Tmrw ETA",
+        "title": "5. Estimated Time (est: hh mm | upto 10hr)",
         "icon": "clock",
-        "subtitle": "Toolbar Badge · Rest ON vs OFF + Now to +10h Completion Window",
+        "subtitle": "Toolbar Badge · hh mm Duration + upto 10hr Today/Tmrw + Rest ON/OFF",
         "details": (
-            "• Estimated Duration in hh mm: Displays estimated total duration cleanly in hours & minutes (e.g. 02h 15m) with Today / Tmrw hh:mm AM/PM finish time.\n"
-            "• Now → 10h Window: Always shows if started right now up to a 10-hour run, what exact Today/Tmrw clock time it finishes at (e.g. Now 7:15 PM → 10h: Tmrw 5:15 AM).\n"
-            "• Rest ON vs Rest OFF Comparison: Shows side-by-side finish times in the toolbar pill, hover tooltip, and click breakdown popup."
+            "• Toolbar Badge Format: Displays 'est: 02h 15m | upto 10hr Tmrw 5:22 AM' (total estimated hh mm + live +10hr completion time with Today/Tmrw).\n"
+            "• Rest ON vs Rest OFF Breakdown: Hover or click the Est badge anytime to inspect exact Rest ON and Rest OFF hh mm totals and Today/Tomorrow completion clocks."
         ),
         "anim": "clock_eta",
     },
@@ -445,13 +444,13 @@ class HowToUseDialog(ctk.CTkToplevel):
             c.create_text(w * 0.5, 175 + depress, text="Resume L3", fill="#FFFFFF", font=("Segoe UI", 12, "bold"))
 
         elif anim_kind == "clock_eta":
-            c.create_text(w * 0.5, 20, text="Rest ON vs Rest OFF Completion + 10h+ Calendar Date ETA", fill="#38BDF8", font=("Segoe UI", 11, "bold"))
+            c.create_text(w * 0.5, 20, text="est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM", fill="#38BDF8", font=("Segoe UI", 11, "bold"))
             pct = ((t * 2) % 100) / 100.0
             c.create_rectangle(44, 46, w - 44, 96, fill="#152232", outline="#38BDF8", width=2)
-            rem_h = 10 + int((1.0 - pct) * 2)
+            rem_h = 1 + int((1.0 - pct) * 2)
             rem_m = int((1.0 - pct) * 55) % 60
-            c.create_text(w * 0.5, 63, text=f"{rem_h:02d}:{rem_m:02d}:12 · ON +1d 8:42 AM | OFF +1d 7:18 AM", fill="#E8ECF4", font=("Consolas", 12, "bold"))
-            c.create_text(w * 0.5, 84, text="Includes +1d / Today date automatically for 10+ hr runs", fill="#36CFC9", font=("Segoe UI", 10))
+            c.create_text(w * 0.5, 63, text=f"est: {rem_h:02d}h {rem_m:02d}m | upto 10hr Tmrw 5:22 AM", fill="#E8ECF4", font=("Consolas", 12, "bold"))
+            c.create_text(w * 0.5, 84, text="Tooltip & click popup show full Rest ON vs Rest OFF breakdown", fill="#36CFC9", font=("Segoe UI", 10))
             c.create_rectangle(56, 118, w - 56, 138, fill="#171A21", outline="#343B49", width=2)
             c.create_rectangle(58, 120, 58 + (w - 116) * pct, 136, fill="#16A34A", outline="")
             c.create_text(w * 0.5, 166, text="Click Est Time badge anytime for Rest ON vs Rest OFF breakdown", fill="#A4ADBD", font=("Segoe UI", 11))

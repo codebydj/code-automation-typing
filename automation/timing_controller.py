@@ -364,8 +364,9 @@ class TimingController:
     @staticmethod
     def format_ten_hour_window(compact: bool = True) -> str:
         """
-        Show current local clock to the +10 hour completion clock with Today/Tmrw label:
-        e.g. 'Now 7:15 PM → 10h: Tmrw 5:15 AM'.
+        Return the '+10 hour' completion timestamp from current clock time:
+        - compact=True:  'upto 10hr Tmrw 5:15 AM' (or 'Today ...')
+        - compact=False: 'Start Now (7:15 PM) → upto 10hr: Tomorrow 5:15 AM'
         """
         from datetime import datetime, timedelta
         now_dt = datetime.now()
@@ -380,8 +381,8 @@ class TimingController:
         else:
             end_day = end_dt.strftime("%b %d")
         if compact:
-            return f"Now {now_clk} → 10h: {end_day} {end_clk}"
-        return f"Start Now ({now_clk}) → After 10 hr: {end_day} {end_clk}"
+            return f"upto 10hr {end_day} {end_clk}"
+        return f"Start Now ({now_clk}) → upto 10hr: {end_day} {end_clk}"
 
     @staticmethod
     def format_completion_clock(total_seconds: float, compact: bool = False) -> str:

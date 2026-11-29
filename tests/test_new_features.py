@@ -297,29 +297,27 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         clk_36h = timing_controller.format_completion_clock(129600, compact=True)
         self.assertRegex(clk_36h, r"(\+1d|\+2d|\w{3} \d{2})")
 
-        # Long code on DeskPilotApp displays hh mm duration, Rest ON & OFF, and Now -> 10h Today/Tmrw clock
+        # Long code on DeskPilotApp displays 'est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM' & version 2.0.0
+        from config import APP_VERSION
+        self.assertEqual(APP_VERSION, "2.0.0")
         app = DeskPilotApp()
         app.update()
         long_code = "for i in range(100): print('DeskPilot timing check @#$')\n" * 60
         app.panel_editor.set_code(long_code, "long_run.py", "Python")
         app._update_estimated_time()
         app.update()
-        badge_txt = app.btn_est_time.cget("text")
-        self.assertRegex(badge_txt, r"\d{2}h \d{2}m")
-        self.assertIn("ON", badge_txt)
-        self.assertIn("OFF", badge_txt)
-        self.assertIn("10h:", badge_txt)
-        self.assertRegex(badge_txt, r"(Today|Tmrw)")
+        badge_txt = app.btn_est_time.cget("text").strip()
+        self.assertRegex(badge_txt, r"^est:\s+\d{2}h \d{2}m \| upto 10hr (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
         tip = getattr(app.btn_est_time, "_deskpilot_tooltip", None)
         self.assertIsNotNone(tip)
         self.assertIn("Rest ON:", tip.text)
         self.assertIn("Rest OFF:", tip.text)
-        self.assertIn("10 hr", tip.text)
+        self.assertIn("upto 10hr", tip.text)
 
         # Verify timing_controller helpers directly
         self.assertEqual(timing_controller.format_duration_hh_mm(4500), "01h 15m")
         self.assertRegex(timing_controller.format_day_clock(36000, compact=True), r"^(Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
-        self.assertRegex(timing_controller.format_ten_hour_window(compact=True), r"^Now \d{1,2}:\d{2} (AM|PM) → 10h: (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
+        self.assertRegex(timing_controller.format_ten_hour_window(compact=True), r"^upto 10hr (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
         app.destroy()
 
     def test_auto_pause_focus_guard_allows_only_vscode_and_notepad(self):

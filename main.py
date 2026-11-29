@@ -370,48 +370,51 @@ class DeskPilotApp(ctk.CTk):
         self.selectors_deck = self.util_deck
         self.right_deck = self.util_deck
 
-        # --- 1. Brand Deck (DJ Emblem + Title 18px) ---
+        # --- 1. Brand Deck (DJ Emblem + Title) ---
         ctk.CTkLabel(
             self.brand_deck,
             text="",
-            image=get_app_logo_image(26, master=self)
-        ).pack(side="left", padx=(0, 8), pady=2)
+            image=get_app_logo_image(24, master=self)
+        ).pack(side="left", padx=(0, 6), pady=2)
 
         ctk.CTkLabel(
             self.brand_deck,
             text="DeskPilot",
-            font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
+            font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
             text_color="#E8ECF4"
-        ).pack(side="left", padx=(0, 4))
+        ).pack(side="left", padx=(0, 2))
 
         # --- 2. File Deck (Function-based colors: New=Indigo, Open=Sky, Save=Primary Cobalt, History=Teal) ---
+        nav_btn_font = ctk.CTkFont(family="Segoe UI", size=11, weight="bold")
         self.btn_new = make_pill_button(
             self.file_deck,
             text=" New",
-            image=self._icon("new_file", "#8DA4FF", 14),
+            image=self._icon("new_file", "#8DA4FF", 13),
             compound="left",
+            font=nav_btn_font,
             fill_color="#1E2538",
             hover_color="#2A3552",
             border_color="#5C7CFA",
             text_color="#E8ECF4",
-            width=70,
+            width=58,
             height=34,
             corner_radius=12,
             border_width=2,
             command=self._handle_new_file
         )
-        self.btn_new.pack(side="left", padx=(0, 3))
+        self.btn_new.pack(side="left", padx=(0, 2))
 
         self.btn_open = make_pill_button(
             self.file_deck,
             text=" Open",
-            image=self._icon("open_file", "#38BDF8", 14),
+            image=self._icon("open_file", "#38BDF8", 13),
             compound="left",
+            font=nav_btn_font,
             fill_color="#16283B",
             hover_color="#1E3A56",
             border_color="#38BDF8",
             text_color="#E0F2FE",
-            width=74,
+            width=62,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -422,13 +425,14 @@ class DeskPilotApp(ctk.CTk):
         self.btn_save = make_pill_button(
             self.file_deck,
             text=" Save",
-            image=self._icon("save_file", "#FFFFFF", 14),
+            image=self._icon("save_file", "#FFFFFF", 13),
             compound="left",
+            font=nav_btn_font,
             fill_color="#0EA5E9",
             hover_color="#0284C7",
             border_color="#38BDF8",
             text_color="#FFFFFF",
-            width=70,
+            width=58,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -439,13 +443,14 @@ class DeskPilotApp(ctk.CTk):
         self.btn_history = make_pill_button(
             self.file_deck,
             text=" History",
-            image=self._icon("history", "#2DD4BF", 14),
+            image=self._icon("history", "#2DD4BF", 13),
             compound="left",
+            font=nav_btn_font,
             fill_color="#132A2E",
             hover_color="#1B3C42",
             border_color="#2DD4BF",
             text_color="#CCFBF1",
-            width=82,
+            width=70,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -457,14 +462,14 @@ class DeskPilotApp(ctk.CTk):
         self._continue_wrap, self.btn_continue_stopped = make_tactile_3d_button(
             self.checkpoint_deck,
             text=" Continue",
-            image=self._icon("continue", "#A4ADBD", 13),
+            image=self._icon("continue", "#A4ADBD", 12),
             compound="left",
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            font=nav_btn_font,
             face_color="#272D39",
             hover_color="#323947",
             lip_color="#161A22",
             text_color="#A4ADBD",
-            width=98,
+            width=84,
             height=34,
             corner_radius=12,
             state="disabled",
@@ -472,13 +477,13 @@ class DeskPilotApp(ctk.CTk):
         )
         self._continue_wrap.pack(side="left", padx=(2, 0))
 
-        # --- 4. Unified Estimated Time + Rest ON/OFF & 10h+ Wall-Clock Finish Badge ---
+        # --- 4. Unified Estimated Time (est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM) ---
         self.btn_est_time = make_pill_button(
             self.est_deck,
-            text=" 00:00:00 · --:--",
-            image=self._icon("clock", "#36CFC9", 14),
+            text=" est: 00h 00m | upto 10hr --:--",
+            image=self._icon("clock", "#36CFC9", 13),
             compound="left",
-            font=ctk.CTkFont(family="Consolas", size=12, weight="bold"),
+            font=ctk.CTkFont(family="Consolas", size=11, weight="bold"),
             fill_color="#152232",
             hover_color="#1D3047",
             border_color="#38BDF8",
@@ -489,7 +494,7 @@ class DeskPilotApp(ctk.CTk):
             border_width=2,
             command=self._handle_calc_time
         )
-        self.btn_est_time.pack(side="left", ipadx=6)
+        self.btn_est_time.pack(side="left", ipadx=3)
 
         # --- 5. Hotkeys Pill Deck ---
         hotkey_pills = []
@@ -525,13 +530,14 @@ class DeskPilotApp(ctk.CTk):
             ).pack(side="left", padx=(0, 5), pady=2)
             hotkey_pills.append((pill, hk_desc))
 
-        # --- 6. Utilities (Rest + Auto Pause Guard), Guide & Settings Toggle Deck ---
+        # --- 6. Utilities (Rest + Auto Pause/Resume Guard), Guide & Settings Toggle Deck ---
         self.btn_rest_pause = make_pill_button(
             self.util_deck,
             text=" Rest: ON" if self._random_pause_enabled else " Rest: OFF",
-            image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 14),
+            image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 13),
             compound="left",
-            width=92,
+            font=nav_btn_font,
+            width=76,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -541,13 +547,14 @@ class DeskPilotApp(ctk.CTk):
             border_color="#22C55E" if self._random_pause_enabled else "#343B49",
             command=self._handle_toggle_rest_pause
         )
-        self.btn_rest_pause.pack(side="left", padx=(0, 3))
+        self.btn_rest_pause.pack(side="left", padx=(0, 2))
 
         self.btn_auto_pause = make_pill_button(
             self.util_deck,
             text=" Auto Pause/Resume: ON" if self._auto_pause_enabled else " Auto Pause/Resume: OFF",
-            image=self._icon("shield", "#C4B5FD" if self._auto_pause_enabled else "#A4ADBD", 14),
+            image=self._icon("shield", "#C4B5FD" if self._auto_pause_enabled else "#A4ADBD", 13),
             compound="left",
+            font=nav_btn_font,
             width=0,
             height=34,
             corner_radius=12,
@@ -558,14 +565,15 @@ class DeskPilotApp(ctk.CTk):
             border_color="#A78BFA" if self._auto_pause_enabled else "#343B49",
             command=self._handle_toggle_auto_pause
         )
-        self.btn_auto_pause.pack(side="left", padx=(0, 3), ipadx=5)
+        self.btn_auto_pause.pack(side="left", padx=(0, 2), ipadx=3)
 
         self.btn_guide = make_pill_button(
             self.util_deck,
             text=" Guide",
-            image=self._icon("help", "#A5B4FC", 14),
+            image=self._icon("help", "#A5B4FC", 13),
             compound="left",
-            width=76,
+            font=nav_btn_font,
+            width=66,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -575,14 +583,15 @@ class DeskPilotApp(ctk.CTk):
             text_color="#E0E7FF",
             command=self._handle_open_guide
         )
-        self.btn_guide.pack(side="left", padx=(0, 3))
+        self.btn_guide.pack(side="left", padx=(0, 2))
 
         self.btn_settings = make_pill_button(
             self.util_deck,
             text=" Settings",
-            image=self._icon("settings", "#FFFFFF", 14),
+            image=self._icon("settings", "#FFFFFF", 13),
             compound="left",
-            width=92,
+            font=nav_btn_font,
+            width=78,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -666,9 +675,16 @@ class DeskPilotApp(ctk.CTk):
             self.file_deck,
             self.checkpoint_deck,
             self.est_deck,
-            self.hotkeys_deck,
             self.util_deck,
         ]
+        # Show duplicate top hotkeys_deck only when ultra-wide (>1680 logical px) so standard desktop stays single-row
+        if w >= int(1680 * scale):
+            decks.insert(4, self.hotkeys_deck)
+        else:
+            try:
+                self.hotkeys_deck.place_forget()
+            except Exception:
+                pass
 
         pad_x = int(8 * scale)
         pad_y = int(6 * scale)
@@ -865,10 +881,10 @@ class DeskPilotApp(ctk.CTk):
         )
         self.lbl_sb_progress.pack(side="left", padx=10)
 
-        # Right far pill: DeskPilot v1.0
+        # Right far pill: DeskPilot version
         ctk.CTkLabel(
             self.statusbar,
-            text=" DeskPilot v1.0 ",
+            text=f" DeskPilot v{APP_VERSION} ",
             font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             fg_color="#272D39",
             text_color="#A4ADBD",
@@ -1016,10 +1032,8 @@ class DeskPilotApp(ctk.CTk):
         rem_secs = int(tot_secs * max(0.0, 1.0 - (char_idx / tot_chars)))
         from automation.timing_controller import timing_controller
         rem_hm = timing_controller.format_duration_hh_mm(rem_secs)
-        finish_clock = timing_controller.format_day_clock(rem_secs, compact=True)
         ten_hr = timing_controller.format_ten_hour_window(compact=True)
-        rest_tag = "ON" if getattr(self, "_random_pause_enabled", True) else "OFF"
-        self.btn_est_time.configure(text=f" {rem_hm} · {finish_clock} (Rest {rest_tag}) · {ten_hr}")
+        self.btn_est_time.configure(text=f" est: {rem_hm} | {ten_hr}")
         self.lbl_sb_lines.configure(text=f"Line: {line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: {pct:.1f}% ({char_idx} / {total_chars} chars)")
         self.lbl_sb_time.configure(text=f" Elapsed: {el_time}")
@@ -1304,9 +1318,8 @@ class DeskPilotApp(ctk.CTk):
         # Display elapsed & single toolbar Est badge cleanly at working start
         self._auto_paused_by_guard = False
         start_hm = timing_controller.format_duration_hh_mm(tot_secs)
-        start_finish = timing_controller.format_day_clock(tot_secs, compact=True)
         ten_hr = timing_controller.format_ten_hour_window(compact=True)
-        self.btn_est_time.configure(text=f" {start_hm} · {start_finish} · {ten_hr}")
+        self.btn_est_time.configure(text=f" est: {start_hm} | {ten_hr}")
         self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
         self.lbl_sb_lines.configure(text=f"Line: {curr_line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: 0.0% ({start_char_idx} / {tot_chars} chars)")
@@ -1453,6 +1466,12 @@ class DeskPilotApp(ctk.CTk):
         except Exception:
             pass
         if not getattr(self, "_closing", False) and self.winfo_exists():
+            prev_tid = getattr(self, "_auto_pause_after_id", None)
+            if prev_tid:
+                try:
+                    self.after_cancel(prev_tid)
+                except Exception:
+                    pass
             self._auto_pause_after_id = self.after(250, self._poll_auto_pause_guard)
 
     def _handle_stop_automation(self):
@@ -1961,7 +1980,7 @@ class DeskPilotApp(ctk.CTk):
         self._schedule_navbar_reflow()
 
     def _refresh_est_time_badge(self, code: Optional[str] = None):
-        """Render clean toolbar Est Time pill in hh mm format with Today/Tmrw + Rest ON/OFF & Now->10h window."""
+        """Render toolbar Est badge as 'est: hh mm | upto 10hr Today/Tmrw hh mm AP/PM' with Rest ON/OFF in tooltip."""
         if not hasattr(self, "btn_est_time"):
             return
         from automation.timing_controller import timing_controller
@@ -1971,10 +1990,10 @@ class DeskPilotApp(ctk.CTk):
         ten_hr_full = timing_controller.format_ten_hour_window(compact=False)
 
         if not code.strip():
-            self.btn_est_time.configure(text=f" 00h 00m · {ten_hr_cmp}")
+            self.btn_est_time.configure(text=f" est: 00h 00m | {ten_hr_cmp}")
             tip = getattr(self.btn_est_time, "_deskpilot_tooltip", None)
             if tip is not None:
-                tip.text = f"Estimated Completion (hh mm)\n• {ten_hr_full}"
+                tip.text = f"Estimated Total & 10h Window\n• est: 00h 00m\n• {ten_hr_full}"
             return
 
         tot_on, _ = getattr(self, "_cached_est_on", (0, "00:00:00"))
@@ -1983,15 +2002,9 @@ class DeskPilotApp(ctk.CTk):
 
         hm_on = timing_controller.format_duration_hh_mm(tot_on)
         hm_off = timing_controller.format_duration_hh_mm(tot_off)
-        clock_on = timing_controller.format_day_clock(tot_on, compact=True)
-        clock_off = timing_controller.format_day_clock(tot_off, compact=True)
         active_hm = hm_on if rest_is_on else hm_off
-        active_clock = clock_on if rest_is_on else clock_off
 
-        if tot_on != tot_off:
-            self.btn_est_time.configure(text=f" {active_hm} · ON {clock_on} / OFF {clock_off} · {ten_hr_cmp}")
-        else:
-            self.btn_est_time.configure(text=f" {active_hm} · {active_clock} · {ten_hr_cmp}")
+        self.btn_est_time.configure(text=f" est: {active_hm} | {ten_hr_cmp}")
 
         tip = getattr(self.btn_est_time, "_deskpilot_tooltip", None)
         if tip is not None:

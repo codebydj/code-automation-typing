@@ -11,7 +11,7 @@ from pathlib import Path
 # Application Metadata
 APP_NAME = "DeskPilot"
 APP_SUBTITLE = "Human-Style Desktop Automation Tool"
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0"
 
 # Directories
 BASE_DIR = Path(__file__).resolve().parent
