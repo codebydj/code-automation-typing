@@ -956,10 +956,13 @@ class IDECodeEditor(ctk.CTkFrame):
             random_pause_enabled=False,
         )
         total_seconds = tot_on if rand_pause_enabled else tot_off
-        time_str = str_on if rand_pause_enabled else str_off
+        hm_on = timing_controller.format_duration_hh_mm(tot_on)
+        hm_off = timing_controller.format_duration_hh_mm(tot_off)
+        time_str = hm_on if rand_pause_enabled else hm_off
 
-        clock_on = timing_controller.format_completion_clock(tot_on, compact=False) if code.strip() else "--:--"
-        clock_off = timing_controller.format_completion_clock(tot_off, compact=False) if code.strip() else "--:--"
+        clock_on = timing_controller.format_day_clock(tot_on, compact=False) if code.strip() else "--:--"
+        clock_off = timing_controller.format_day_clock(tot_off, compact=False) if code.strip() else "--:--"
+        ten_hr_full = timing_controller.format_ten_hour_window(compact=False)
         finish_clock = clock_on if rand_pause_enabled else clock_off
 
         if hasattr(self, "lbl_est_time"):
@@ -971,7 +974,6 @@ class IDECodeEditor(ctk.CTkFrame):
                 from tkinter import messagebox
                 chars = len(code)
                 lines = code.count("\n") + 1
-                hrs_note = "\n• Multi-Hour Run (10h+): Includes Today / Tomorrow date stamp." if tot_on >= 36000 or tot_off >= 36000 else ""
                 active_tag = "Rest: ON" if rand_pause_enabled else "Rest: OFF"
                 msg = (
                     f"Code Statistics & Estimated Completion Time:\n\n"
@@ -980,12 +982,14 @@ class IDECodeEditor(ctk.CTkFrame):
                     f"• Cadence Mode: Dynamic Character Difficulty\n"
                     f"• Base Speed: {speed_cps:.1f} CPS\n"
                     f"• Mouse Movement After Lines: {'Enabled' if mouse_enabled else 'Disabled'}\n"
-                    f"• Startup Countdown: {countdown} seconds{hrs_note}\n\n"
-                    f"━━ Rest Mode Comparison (Active: {active_tag}) ━━\n"
-                    f"• With Rest ON:   {str_on}  -> Finishes {clock_on}\n"
-                    f"• With Rest OFF:  {str_off}  -> Finishes {clock_off}"
+                    f"• Startup Countdown: {countdown} seconds\n\n"
+                    f"━━ Estimated Total (hh mm) — Active: {active_tag} ━━\n"
+                    f"• With Rest ON:   {hm_on}  -> Finishes {clock_on}\n"
+                    f"• With Rest OFF:  {hm_off}  -> Finishes {clock_off}\n\n"
+                    f"━━ Up-to-10 Hour Reference Window ━━\n"
+                    f"• {ten_hr_full}"
                 )
-                messagebox.showinfo("Estimated Completion Time (Rest ON vs OFF)", msg, parent=self)
+                messagebox.showinfo("Estimated Completion Time (hh mm & 10h Window)", msg, parent=self)
             except Exception:
                 pass
 

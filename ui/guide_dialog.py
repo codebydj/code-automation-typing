@@ -40,13 +40,13 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "auto_pause_guard",
-        "title": "3. Auto Pause Focus Guard (VS Code & Notepad)",
+        "title": "3. Auto Pause & Auto Resume (VS Code & Notepad)",
         "icon": "shield",
-        "subtitle": "Toolbar Right Beside Rest · Prevents Typing Into Other Apps",
+        "subtitle": "Toolbar Right Beside Rest · Automatic Focus Guard & Recovery",
         "details": (
-            "• Auto Pause: ON / OFF Toggle: Positioned directly beside the Rest button in the toolbar.\n"
-            "• Focus Protection: When enabled during live typing, DeskPilot checks the active foreground window every 250ms. If you switch away from VS Code or Notepad (for example, opening WhatsApp, a browser, or Windows Search), typing pauses automatically so code is never sent into the wrong window.\n"
-            "• Safe Resume: Refocus VS Code or Notepad and press F7 (or Resume) to continue from the exact paused character."
+            "• Auto Pause/Resume: ON / OFF Toggle: Positioned directly beside the Rest button in the toolbar.\n"
+            "• Auto Pause Outside IDE: Checks foreground focus every 250ms while typing. If you switch away from VS Code or Notepad (e.g., WhatsApp, browser, Windows Search), DeskPilot pauses immediately so no keystrokes go elsewhere.\n"
+            "• Automatic Auto Resume: As soon as you refocus VS Code or Notepad, typing automatically resumes right where it paused (manual F6 pauses are never overridden)."
         ),
         "anim": "auto_pause",
     },
@@ -64,24 +64,24 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "estimated_clock",
-        "title": "5. Estimated Time & Finish Clock",
+        "title": "5. Estimated Time (hh mm) & 10h Today/Tmrw ETA",
         "icon": "clock",
-        "subtitle": "Toolbar Badge · Rest ON vs OFF Comparison + 10h+ Date ETA",
+        "subtitle": "Toolbar Badge · Rest ON vs OFF + Now to +10h Completion Window",
         "details": (
-            "• Unified Toolbar Badge: Displays estimated duration (HH:MM:SS) plus wall-clock finish time (e.g. 11:48 PM, or +1d / Tomorrow date automatically for runs >= 10 hours).\n"
-            "• Rest ON vs Rest OFF Comparison: Shows side-by-side finish times for BOTH Rest Breaks ON and Rest Breaks OFF in the toolbar pill, hover tooltip, and click popup breakdown.\n"
-            "• Smart Sampling: Accounts for your active CPS speed, Dynamic Character Difficulty, 4–7 Enter mouse pauses, Rest Breaks, and Startup Countdown — staying fast even on 100k+ char files."
+            "• Estimated Duration in hh mm: Displays estimated total duration cleanly in hours & minutes (e.g. 02h 15m) with Today / Tmrw hh:mm AM/PM finish time.\n"
+            "• Now → 10h Window: Always shows if started right now up to a 10-hour run, what exact Today/Tmrw clock time it finishes at (e.g. Now 7:15 PM → 10h: Tmrw 5:15 AM).\n"
+            "• Rest ON vs Rest OFF Comparison: Shows side-by-side finish times in the toolbar pill, hover tooltip, and click breakdown popup."
         ),
         "anim": "clock_eta",
     },
     {
         "id": "rest_guide_settings",
-        "title": "6. Rest Toggle, Auto Pause, Guide & Split Panel",
+        "title": "6. Rest Toggle, Auto Pause/Resume, Guide & Split Panel",
         "icon": "settings",
         "subtitle": "Toolbar Right · Break Toggle, Focus Guard & Resizable Workspace",
         "details": (
             "• Rest: ON / OFF Pill: Toggles automatic human coffee/rest breaks directly from the toolbar without opening Settings.\n"
-            "• Auto Pause: ON / OFF Pill: Protects active typing by pausing automatically if focus leaves VS Code or Notepad.\n"
+            "• Auto Pause/Resume: ON / OFF Pill: Auto-pauses if focus leaves VS Code or Notepad and auto-resumes when you refocus them.\n"
             "• Guide Button: Opens this interactive animated button reference anytime.\n"
             "• Settings Button (Ctrl+,) & Expand (Editor Header): Shows or collapses the right-side Settings Panel. Drag the vertical center divider left or right to resize Editor vs Settings widths."
         ),
@@ -413,19 +413,19 @@ class HowToUseDialog(ctk.CTkToplevel):
                 c.create_text(w - 58, y + 19, anchor="e", text=badge, fill=col, font=("Segoe UI", 11, "bold"))
 
         elif anim_kind == "auto_pause":
-            c.create_text(w * 0.5, 20, text="Auto Pause Focus Guard — Only Types Into VS Code or Notepad", fill="#C4B5FD", font=("Segoe UI", 11, "bold"))
+            c.create_text(w * 0.5, 20, text="Auto Pause & Auto Resume — Locks Typing to VS Code or Notepad", fill="#C4B5FD", font=("Segoe UI", 11, "bold"))
             other_active = (t // 24) % 2 == 1
             # Left box: VS Code / Notepad
             c.create_rectangle(36, 52, w * 0.46, 134, fill="#162B22" if not other_active else "#171A21",
                                outline="#22C55E" if not other_active else "#343B49", width=2)
             c.create_text(w * 0.25, 82, text="VS Code / Notepad", fill="#22C55E" if not other_active else "#A4ADBD", font=("Segoe UI", 12, "bold"))
-            c.create_text(w * 0.25, 110, text="TYPING ACTIVE" if not other_active else "Unfocused", fill="#E8ECF4", font=("Segoe UI", 10))
+            c.create_text(w * 0.25, 110, text="AUTO-RESUMED / ACTIVE" if not other_active else "Unfocused", fill="#E8ECF4", font=("Segoe UI", 10))
             # Right box: WhatsApp / Windows Search
             c.create_rectangle(w * 0.54, 52, w - 36, 134, fill="#382A16" if other_active else "#171A21",
                                outline="#F5B942" if other_active else "#343B49", width=2)
             c.create_text(w * 0.75, 82, text="WhatsApp / Search", fill="#F5B942" if other_active else "#A4ADBD", font=("Segoe UI", 12, "bold"))
             c.create_text(w * 0.75, 110, text="AUTO-PAUSED!" if other_active else "Inactive", fill="#FDE68A" if other_active else "#64748b", font=("Segoe UI", 10, "bold"))
-            c.create_text(w * 0.5, 170, text="Switch away -> instant Pause · Return & press F7 to Resume safely", fill="#A4ADBD", font=("Segoe UI", 11))
+            c.create_text(w * 0.5, 170, text="Leave IDE -> Auto-Pauses · Refocus IDE -> Auto-Resumes instantly", fill="#A4ADBD", font=("Segoe UI", 11))
 
         elif anim_kind == "continue_stopped":
             c.create_text(w * 0.5, 20, text="Amber Stopped Highlight -> One-Click Continue Recovery", fill="#F5B942", font=("Segoe UI", 11, "bold"))

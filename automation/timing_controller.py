@@ -330,6 +330,60 @@ class TimingController:
         }
 
     @staticmethod
+    def format_duration_hh_mm(total_seconds: float) -> str:
+        """Format duration cleanly in 'HHh MMm' hours & minutes."""
+        sec = max(0, int(round(total_seconds)))
+        if sec == 0:
+            return "00h 00m"
+        total_mins = 1 if sec < 60 else int(round(sec / 60.0))
+        hh = total_mins // 60
+        mm = total_mins % 60
+        return f"{hh:02d}h {mm:02d}m"
+
+    @staticmethod
+    def format_day_clock(total_seconds: float, compact: bool = False) -> str:
+        """
+        Return local wall-clock completion timestamp prefixed with 'Today' / 'Tmrw'
+        (or 'Tomorrow' / 'MMM DD' when compact=False or >1 day ahead), e.g. 'Today 9:45 PM' or 'Tmrw 5:14 AM'.
+        """
+        from datetime import datetime, timedelta
+        sec = max(0, int(round(total_seconds)))
+        now_dt = datetime.now()
+        finish_dt = now_dt + timedelta(seconds=sec)
+        clock_str = finish_dt.strftime("%I:%M %p").lstrip("0") or finish_dt.strftime("%I:%M %p")
+        day_diff = (finish_dt.date() - now_dt.date()).days
+
+        if day_diff == 0:
+            return f"Today {clock_str}"
+        elif day_diff == 1:
+            return f"Tmrw {clock_str}" if compact else f"Tomorrow {clock_str}"
+        else:
+            date_lbl = finish_dt.strftime("%b %d")
+            return f"{date_lbl} {clock_str}"
+
+    @staticmethod
+    def format_ten_hour_window(compact: bool = True) -> str:
+        """
+        Show current local clock to the +10 hour completion clock with Today/Tmrw label:
+        e.g. 'Now 7:15 PM → 10h: Tmrw 5:15 AM'.
+        """
+        from datetime import datetime, timedelta
+        now_dt = datetime.now()
+        end_dt = now_dt + timedelta(hours=10)
+        now_clk = now_dt.strftime("%I:%M %p").lstrip("0") or now_dt.strftime("%I:%M %p")
+        end_clk = end_dt.strftime("%I:%M %p").lstrip("0") or end_dt.strftime("%I:%M %p")
+        day_diff = (end_dt.date() - now_dt.date()).days
+        if day_diff == 0:
+            end_day = "Today"
+        elif day_diff == 1:
+            end_day = "Tmrw" if compact else "Tomorrow"
+        else:
+            end_day = end_dt.strftime("%b %d")
+        if compact:
+            return f"Now {now_clk} → 10h: {end_day} {end_clk}"
+        return f"Start Now ({now_clk}) → After 10 hr: {end_day} {end_clk}"
+
+    @staticmethod
     def format_completion_clock(total_seconds: float, compact: bool = False) -> str:
         """
         Return wall-clock completion timestamp formatted cleanly as hh:mm AM/PM.

@@ -24,11 +24,11 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Continuous Demo Cursor Tester (2–33s):** Built directly into **Settings → Mouse** to continuously observe random natural cursor moves at custom `2s–33s` intervals until you click **Stop Demo**.
 - **100% Non-Destructive:** Clicking, dragging, and scrolling methods are removed from `MouseController` so IDE focus and caret placement are never disrupted.
 
-### 5. Estimated Time with Rest ON vs OFF & 10h+ Date Support
-- **Top Toolbar Est Badge:** Displays total estimated duration (`HH:MM:SS`) alongside predicted local completion clock times for **BOTH Rest ON and Rest OFF** when breaks apply — automatically appending day/date labels (`Today`, `+1d` / `Tomorrow`, or `MMM DD`) whenever runs reach **10+ hours** or cross midnight.
+### 5. Estimated Time (`hh mm`), Rest ON/OFF & 10h Today/Tmrw Window
+- **Top Toolbar Est Badge:** Displays total estimated duration cleanly in **`HHh MMm`** format along with **`Today` / `Tmrw hh:mm AM/PM`** completion clock times for **BOTH Rest ON and Rest OFF**, plus the live **Now → 10h completion time** (`Now hh:mm AM/PM → 10h: Today/Tmrw hh:mm AM/PM`).
 
-### 6. Auto Pause Focus Guard (VS Code & Notepad Only)
-- **Toolbar `Auto Pause: ON / OFF` Pill:** Located directly beside **Rest** in the top toolbar. When active during typing, monitors foreground focus and pauses immediately if any other application opens (such as **WhatsApp**, **Windows Search**, or a browser) so keystrokes never leak outside **VS Code** or **Notepad**.
+### 6. Auto Pause & Auto Resume Focus Guard (VS Code & Notepad)
+- **Toolbar `Auto Pause/Resume: ON / OFF` Pill:** Located directly beside **Rest** in the top toolbar. When active during typing, monitors foreground focus every 250ms: switching away from **VS Code** or **Notepad** (e.g., **WhatsApp** or **Windows Search**) pauses automatically, and returning focus to **VS Code** or **Notepad** automatically resumes typing right where it paused (manual `F6` pauses stay respected).
 
 ### 6. Code History, Unsaved Recovery & Continue Stopped Line
 - **Automatic Draft & File History:** Even if you paste code without saving to disk and close DeskPilot, reopening restores your last buffer automatically.
@@ -51,9 +51,9 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Save (`F9`):** Save current editor code to disk and update History.
 - **History:** Open saved/pasted snippet history and jump straight to stopped lines.
 - **Resume / Continue:** Enabled automatically whenever code was stopped mid-run; resumes directly from the highlighted stopped line.
-- **Time Badge (`00:00:00 · ON / OFF`):** Unified Estimated Duration & Finish Clock comparison (with `Today` / `+1d` date for 10h+ runs); click for full Rest ON vs Rest OFF breakdown.
+- **Time Badge (`00h 00m · ON / OFF · Now → 10h`):** Unified `hh mm` duration, Rest ON/OFF comparison, and live `Now → +10h` (`Today`/`Tmrw hh:mm AM/PM`) finish badge; click for full breakdown.
 - **Rest: ON / OFF:** Toggle automatic human rest pauses cleanly from the header.
-- **Auto Pause: ON / OFF:** Focus guard beside **Rest** that auto-pauses typing whenever the active window is neither VS Code nor Notepad.
+- **Auto Pause/Resume: ON / OFF:** Focus guard beside **Rest** that auto-pauses typing outside VS Code/Notepad and auto-resumes when refocused.
 - **Guide:** Open the 12-step animated Button Guide (`HowToUseDialog`).
 - **Settings (`Ctrl+,`):** Show or collapse the resizable right-side Settings Panel.
 

@@ -186,9 +186,10 @@ class DeskPilotApp(ctk.CTk):
         self._cached_est_remaining: str = "00:00:00"
         self._last_estimate_calc_time: float = 0.0
 
-        # Random rest pause & auto-pause focus guard options
+        # Random rest pause & auto-pause/auto-resume focus guard options
         self._random_pause_enabled: bool = bool(self.config_data.get("random_pause", {}).get("enabled", True))
         self._auto_pause_enabled: bool = bool(safety_cfg.get("auto_pause_unfocused", True))
+        self._auto_paused_by_guard: bool = False
         self._auto_pause_after_id: Optional[str] = None
 
         # Seed sample sequences if needed
@@ -544,10 +545,10 @@ class DeskPilotApp(ctk.CTk):
 
         self.btn_auto_pause = make_pill_button(
             self.util_deck,
-            text=" Auto Pause: ON" if self._auto_pause_enabled else " Auto Pause: OFF",
+            text=" Auto Pause/Resume: ON" if self._auto_pause_enabled else " Auto Pause/Resume: OFF",
             image=self._icon("shield", "#C4B5FD" if self._auto_pause_enabled else "#A4ADBD", 14),
             compound="left",
-            width=126,
+            width=0,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -557,7 +558,7 @@ class DeskPilotApp(ctk.CTk):
             border_color="#A78BFA" if self._auto_pause_enabled else "#343B49",
             command=self._handle_toggle_auto_pause
         )
-        self.btn_auto_pause.pack(side="left", padx=(0, 3))
+        self.btn_auto_pause.pack(side="left", padx=(0, 3), ipadx=5)
 
         self.btn_guide = make_pill_button(
             self.util_deck,
@@ -599,9 +600,9 @@ class DeskPilotApp(ctk.CTk):
         attach_tooltip(self.btn_save, "Save File (F9) — Save current code to disk")
         attach_tooltip(self.btn_history, "Code History — Reopen saved or unsaved pasted code & stopped lines")
         attach_tooltip(self.btn_continue_stopped, "Continue Stopped — Start typing right from the last stopped line")
-        attach_tooltip(self.btn_est_time, "Estimated Completion (Rest ON vs OFF & 10h+ Dates) — Click for full breakdown")
+        attach_tooltip(self.btn_est_time, "Estimated Completion (hh mm, Rest ON vs OFF & Now→10h Today/Tmrw) — Click for full breakdown")
         attach_tooltip(self.btn_rest_pause, "Rest Break Toggle — Enable/disable automatic human rest pauses")
-        attach_tooltip(self.btn_auto_pause, "Auto Pause Focus Guard — Automatically pauses typing if you switch to any app other than VS Code or Notepad (e.g. WhatsApp or Windows Search)")
+        attach_tooltip(self.btn_auto_pause, "Auto Pause & Auto Resume — Automatically pauses when leaving VS Code/Notepad and resumes automatically once you refocus VS Code or Notepad")
         attach_tooltip(self.btn_guide, "How to Use Guide — Step-by-step animated button guide")
         attach_tooltip(self.btn_settings, "Toggle Settings Panel (Ctrl+,) — Show or collapse right Settings panel")
         for pill_widget, pill_desc in hotkey_pills:
@@ -1014,9 +1015,11 @@ class DeskPilotApp(ctk.CTk):
         tot_secs = getattr(self, "_cached_total_seconds", 0)
         rem_secs = int(tot_secs * max(0.0, 1.0 - (char_idx / tot_chars)))
         from automation.timing_controller import timing_controller
-        finish_clock = timing_controller.format_completion_clock(rem_secs, compact=True)
+        rem_hm = timing_controller.format_duration_hh_mm(rem_secs)
+        finish_clock = timing_controller.format_day_clock(rem_secs, compact=True)
+        ten_hr = timing_controller.format_ten_hour_window(compact=True)
         rest_tag = "ON" if getattr(self, "_random_pause_enabled", True) else "OFF"
-        self.btn_est_time.configure(text=f" {rem_time} · {finish_clock} (Rest {rest_tag})")
+        self.btn_est_time.configure(text=f" {rem_hm} · {finish_clock} (Rest {rest_tag}) · {ten_hr}")
         self.lbl_sb_lines.configure(text=f"Line: {line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: {pct:.1f}% ({char_idx} / {total_chars} chars)")
         self.lbl_sb_time.configure(text=f" Elapsed: {el_time}")
@@ -1299,8 +1302,11 @@ class DeskPilotApp(ctk.CTk):
         self._cached_total_seconds = tot_secs
 
         # Display elapsed & single toolbar Est badge cleanly at working start
-        start_finish = timing_controller.format_completion_clock(tot_secs, compact=True)
-        self.btn_est_time.configure(text=f" {est_str} · {start_finish}")
+        self._auto_paused_by_guard = False
+        start_hm = timing_controller.format_duration_hh_mm(tot_secs)
+        start_finish = timing_controller.format_day_clock(tot_secs, compact=True)
+        ten_hr = timing_controller.format_ten_hour_window(compact=True)
+        self.btn_est_time.configure(text=f" {start_hm} · {start_finish} · {ten_hr}")
         self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
         self.lbl_sb_lines.configure(text=f"Line: {curr_line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: 0.0% ({start_char_idx} / {tot_chars} chars)")
@@ -1315,6 +1321,8 @@ class DeskPilotApp(ctk.CTk):
 
     def _handle_pause_automation(self):
         """Temporarily pause typing at the current character boundary with instant feedback."""
+        self._auto_paused_by_guard = False
+        self._auto_paused_reason = None
         self.btn_pause.configure(state="disabled", fg_color="#222733", border_color="#343B49", text_color="#A4ADBD")
         self._set_tactile_colors(self.btn_resume, "#1899D6", "#1CB0F6", "#1175A6", "#FFFFFF", text=" Resume", state="normal")
         self.lbl_sb_status.configure(
@@ -1327,6 +1335,8 @@ class DeskPilotApp(ctk.CTk):
 
     def _handle_resume_automation(self):
         """Resume typing from the exact paused character position or skip rest pause with instant feedback."""
+        self._auto_paused_by_guard = False
+        self._auto_paused_reason = None
         self._set_tactile_colors(self.btn_resume, "#1D2A42", "#1D2A42", "#141D2E", "#7D8FA6", text=" Resume", state="disabled")
         self.btn_pause.configure(state="normal", fg_color="#2D2414", hover_color="#453519", border_color="#F5B942", text_color="#FDE68A")
         self.lbl_sb_status.configure(
@@ -1371,54 +1381,75 @@ class DeskPilotApp(ctk.CTk):
         self._update_estimated_time()
 
     def _handle_toggle_auto_pause(self):
-        """Toggle foreground window Auto-Pause Focus Guard (only allows VS Code or Notepad)."""
+        """Toggle foreground window Auto-Pause & Auto-Resume Focus Guard (VS Code & Notepad)."""
         self._auto_pause_enabled = not self._auto_pause_enabled
+        if not self._auto_pause_enabled:
+            self._auto_paused_by_guard = False
         if self._auto_pause_enabled:
             self.btn_auto_pause.configure(
-                text=" Auto Pause: ON",
+                text=" Auto Pause/Resume: ON",
                 image=self._icon("shield", "#C4B5FD", 14),
                 fg_color="#231D3A",
                 hover_color="#2F274F",
                 text_color="#C4B5FD",
                 border_color="#A78BFA"
             )
-            logger.info("SYSTEM", "Auto-Pause Focus Guard enabled (only VS Code or Notepad allowed during typing).")
+            logger.info("SYSTEM", "Auto Pause & Auto Resume enabled (pauses outside VS Code/Notepad and auto-resumes on refocus).")
         else:
             self.btn_auto_pause.configure(
-                text=" Auto Pause: OFF",
+                text=" Auto Pause/Resume: OFF",
                 image=self._icon("shield", "#A4ADBD", 14),
                 fg_color="#222733",
                 hover_color="#2D3445",
                 text_color="#A4ADBD",
                 border_color="#343B49"
             )
-            logger.info("SYSTEM", "Auto-Pause Focus Guard disabled.")
+            logger.info("SYSTEM", "Auto Pause & Auto Resume disabled.")
         self.config_data.setdefault("safety", {})["auto_pause_unfocused"] = self._auto_pause_enabled
         save_config(self.config_data)
+        self._schedule_navbar_reflow()
         self.update_idletasks()
 
     def _poll_auto_pause_guard(self):
         """
-        Monitor foreground window during active typing: if Auto Pause is ON and focus
-        switches to anything other than VS Code or Notepad (e.g. WhatsApp or Search), pause safely.
+        Monitor foreground window during active automation:
+        - When RUNNING and focus leaves VS Code / Notepad -> Auto-Pause safely.
+        - When PAUSED by Auto Guard and user returns to VS Code / Notepad -> Auto-Resume seamlessly.
+        Manual F6 pauses are never overridden.
         """
         if getattr(self, "_closing", False) or not self.winfo_exists():
             return
         try:
-            if getattr(self, "_auto_pause_enabled", False) and executor.get_state() == ExecutionState.RUNNING:
-                from utils.window_guard import is_allowed_typing_window
-                allowed, app_label = is_allowed_typing_window()
-                if not allowed:
-                    self._auto_paused_reason = app_label
-                    logger.warning("SAFETY", f"Auto-Paused: Foreground changed to '{app_label}' (outside VS Code / Notepad).")
-                    executor.pause()
-                    self.lbl_sb_status.configure(
-                        text=f" Auto-Paused: '{app_label}' opened (VS Code/Notepad only) — F7 to Resume",
-                        image=self._icon("dot", "#F5B942", 12),
-                        text_color="#F5B942"
-                    )
-                    if self.config_data.get("safety", {}).get("beep_on_countdown", True):
-                        threading.Thread(target=self._play_chime, args=("rest",), daemon=True).start()
+            if getattr(self, "_auto_pause_enabled", False):
+                curr_state = executor.get_state()
+                if curr_state == ExecutionState.RUNNING:
+                    from utils.window_guard import is_allowed_typing_window
+                    allowed, app_label = is_allowed_typing_window()
+                    if not allowed:
+                        self._auto_paused_by_guard = True
+                        self._auto_paused_reason = app_label
+                        logger.warning("SAFETY", f"Auto-Paused: Foreground changed to '{app_label}' (outside VS Code / Notepad).")
+                        executor.pause()
+                        self.lbl_sb_status.configure(
+                            text=f" Auto-Paused: '{app_label}' active — Refocus VS Code/Notepad to Auto-Resume",
+                            image=self._icon("dot", "#F5B942", 12),
+                            text_color="#F5B942"
+                        )
+                        if self.config_data.get("safety", {}).get("beep_on_countdown", True):
+                            threading.Thread(target=self._play_chime, args=("rest",), daemon=True).start()
+                elif curr_state == ExecutionState.PAUSED and getattr(self, "_auto_paused_by_guard", False):
+                    from utils.window_guard import is_allowed_typing_window
+                    allowed, app_label = is_allowed_typing_window()
+                    if allowed:
+                        self._auto_paused_by_guard = False
+                        self._auto_paused_reason = None
+                        logger.info("SAFETY", f"Auto-Resumed: Focus returned to '{app_label}'.")
+                        executor.resume()
+                        self.lbl_sb_status.configure(
+                            text=f" Auto-Resumed in {app_label} — Typing...",
+                            image=self._icon("dot", "#22C55E", 12),
+                            text_color="#22C55E"
+                        )
         except Exception:
             pass
         if not getattr(self, "_closing", False) and self.winfo_exists():
@@ -1426,6 +1457,7 @@ class DeskPilotApp(ctk.CTk):
 
     def _handle_stop_automation(self):
         """Cancel automation and release all held hardware keys/buttons with instant feedback."""
+        self._auto_paused_by_guard = False
         self._update_ui_state(ExecutionState.STOPPED)
         self.update_idletasks()
         executor.stop()
@@ -1929,38 +1961,47 @@ class DeskPilotApp(ctk.CTk):
         self._schedule_navbar_reflow()
 
     def _refresh_est_time_badge(self, code: Optional[str] = None):
-        """Render clean toolbar Est Time pill showing active clock (10h+ date-aware) + Rest ON vs OFF."""
+        """Render clean toolbar Est Time pill in hh mm format with Today/Tmrw + Rest ON/OFF & Now->10h window."""
         if not hasattr(self, "btn_est_time"):
             return
+        from automation.timing_controller import timing_controller
         if code is None:
             code = self.panel_editor.get_code() if hasattr(self, "panel_editor") else ""
+        ten_hr_cmp = timing_controller.format_ten_hour_window(compact=True)
+        ten_hr_full = timing_controller.format_ten_hour_window(compact=False)
+
         if not code.strip():
-            self.btn_est_time.configure(text=" 00:00:00 · --:--")
+            self.btn_est_time.configure(text=f" 00h 00m · {ten_hr_cmp}")
+            tip = getattr(self.btn_est_time, "_deskpilot_tooltip", None)
+            if tip is not None:
+                tip.text = f"Estimated Completion (hh mm)\n• {ten_hr_full}"
             return
 
-        from automation.timing_controller import timing_controller
-        tot_on, str_on = getattr(self, "_cached_est_on", (0, "00:00:00"))
-        tot_off, str_off = getattr(self, "_cached_est_off", (0, "00:00:00"))
+        tot_on, _ = getattr(self, "_cached_est_on", (0, "00:00:00"))
+        tot_off, _ = getattr(self, "_cached_est_off", (0, "00:00:00"))
         rest_is_on = bool(getattr(self, "_random_pause_enabled", True))
 
-        clock_on = timing_controller.format_completion_clock(tot_on, compact=True)
-        clock_off = timing_controller.format_completion_clock(tot_off, compact=True)
-        active_str = str_on if rest_is_on else str_off
+        hm_on = timing_controller.format_duration_hh_mm(tot_on)
+        hm_off = timing_controller.format_duration_hh_mm(tot_off)
+        clock_on = timing_controller.format_day_clock(tot_on, compact=True)
+        clock_off = timing_controller.format_day_clock(tot_off, compact=True)
+        active_hm = hm_on if rest_is_on else hm_off
         active_clock = clock_on if rest_is_on else clock_off
 
-        if tot_on != tot_off or tot_on >= 36000:
-            self.btn_est_time.configure(text=f" {active_str} · ON {clock_on} | OFF {clock_off}")
+        if tot_on != tot_off:
+            self.btn_est_time.configure(text=f" {active_hm} · ON {clock_on} / OFF {clock_off} · {ten_hr_cmp}")
         else:
-            self.btn_est_time.configure(text=f" {active_str} · {active_clock}")
+            self.btn_est_time.configure(text=f" {active_hm} · {active_clock} · {ten_hr_cmp}")
 
         tip = getattr(self.btn_est_time, "_deskpilot_tooltip", None)
         if tip is not None:
-            full_on = timing_controller.format_completion_clock(tot_on, compact=False)
-            full_off = timing_controller.format_completion_clock(tot_off, compact=False)
+            full_on = timing_controller.format_day_clock(tot_on, compact=False)
+            full_off = timing_controller.format_day_clock(tot_off, compact=False)
             tip.text = (
-                f"Estimated Completion (Active: Rest {'ON' if rest_is_on else 'OFF'} — click for full breakdown)\n"
-                f"• Rest ON:  {str_on} -> {full_on}\n"
-                f"• Rest OFF: {str_off} -> {full_off}"
+                f"Estimated Total (hh mm) — Active: Rest {'ON' if rest_is_on else 'OFF'} (click for breakdown)\n"
+                f"• Rest ON:   {hm_on} -> {full_on}\n"
+                f"• Rest OFF:  {hm_off} -> {full_off}\n"
+                f"• {ten_hr_full}"
             )
 
     def _schedule_navbar_reflow(self):

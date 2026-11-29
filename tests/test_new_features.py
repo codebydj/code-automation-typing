@@ -297,7 +297,7 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         clk_36h = timing_controller.format_completion_clock(129600, compact=True)
         self.assertRegex(clk_36h, r"(\+1d|\+2d|\w{3} \d{2})")
 
-        # Long code on DeskPilotApp displays BOTH Rest ON & Rest OFF in Est Time pill & tooltip
+        # Long code on DeskPilotApp displays hh mm duration, Rest ON & OFF, and Now -> 10h Today/Tmrw clock
         app = DeskPilotApp()
         app.update()
         long_code = "for i in range(100): print('DeskPilot timing check @#$')\n" * 60
@@ -305,16 +305,25 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         app._update_estimated_time()
         app.update()
         badge_txt = app.btn_est_time.cget("text")
+        self.assertRegex(badge_txt, r"\d{2}h \d{2}m")
         self.assertIn("ON", badge_txt)
         self.assertIn("OFF", badge_txt)
+        self.assertIn("10h:", badge_txt)
+        self.assertRegex(badge_txt, r"(Today|Tmrw)")
         tip = getattr(app.btn_est_time, "_deskpilot_tooltip", None)
         self.assertIsNotNone(tip)
         self.assertIn("Rest ON:", tip.text)
         self.assertIn("Rest OFF:", tip.text)
+        self.assertIn("10 hr", tip.text)
+
+        # Verify timing_controller helpers directly
+        self.assertEqual(timing_controller.format_duration_hh_mm(4500), "01h 15m")
+        self.assertRegex(timing_controller.format_day_clock(36000, compact=True), r"^(Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
+        self.assertRegex(timing_controller.format_ten_hour_window(compact=True), r"^Now \d{1,2}:\d{2} (AM|PM) → 10h: (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
         app.destroy()
 
     def test_auto_pause_focus_guard_allows_only_vscode_and_notepad(self):
-        """Verify Auto Pause Focus Guard permits VS Code / Notepad and pauses WhatsApp / SearchHost."""
+        """Verify Auto Pause + Auto Resume Focus Guard pauses on WhatsApp/Search and auto-resumes on VS Code."""
         from utils.window_guard import is_allowed_typing_window
         from automation.sequence_executor import ExecutionState, executor
         from main import DeskPilotApp
@@ -342,11 +351,29 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         app = DeskPilotApp()
         app.update()
         app._auto_pause_enabled = True
+
+        # 1. Switch away to WhatsApp while RUNNING -> Auto-Pauses & marks _auto_paused_by_guard=True
         with patch.object(executor, "get_state", return_value=ExecutionState.RUNNING):
             with patch.object(executor, "pause") as mock_pause:
                 with patch("utils.window_guard.get_active_window_info", return_value=(1005, "WhatsApp.exe", "WhatsApp")):
                     app._poll_auto_pause_guard()
                     mock_pause.assert_called_once()
+                    self.assertTrue(app._auto_paused_by_guard)
+
+        # 2. Switch back to VS Code while PAUSED by guard -> Auto-Resumes & clears flag
+        with patch.object(executor, "get_state", return_value=ExecutionState.PAUSED):
+            with patch.object(executor, "resume") as mock_resume:
+                with patch("utils.window_guard.get_active_window_info", return_value=(1006, "Code.exe", "app.py - Visual Studio Code")):
+                    app._poll_auto_pause_guard()
+                    mock_resume.assert_called_once()
+                    self.assertFalse(app._auto_paused_by_guard)
+
+        # 3. Manual Pause (_auto_paused_by_guard=False) must NOT be auto-resumed
+        with patch.object(executor, "get_state", return_value=ExecutionState.PAUSED):
+            with patch.object(executor, "resume") as mock_resume:
+                with patch("utils.window_guard.get_active_window_info", return_value=(1006, "Code.exe", "app.py - Visual Studio Code")):
+                    app._poll_auto_pause_guard()
+                    mock_resume.assert_not_called()
         app.destroy()
 
     def test_default_10px_font_and_difficulty_only_settings(self):
