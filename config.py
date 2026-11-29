@@ -86,7 +86,8 @@ DEFAULT_CONFIG = {
         "countdown_seconds": 3,       # Countdown delay before automation begins
         "require_confirmation": True, # Ask confirmation dialog before executing sequence
         "emergency_hotkey": "ctrl+alt+esc",
-        "beep_on_countdown": True     # Play system beep during countdown
+        "beep_on_countdown": True,    # Play system beep during countdown
+        "auto_pause_unfocused": True  # Auto-pause typing when active window is neither VS Code nor Notepad
     },
     
     # Global Hotkeys Settings
@@ -100,7 +101,7 @@ DEFAULT_CONFIG = {
     # Code editor settings
     "editor": {
         "indent_width": 4,
-        "font_size": 15
+        "font_size": 10
     },
 
     # Resizable IDE workspace panel widths

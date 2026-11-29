@@ -240,9 +240,7 @@ class SettingsDialog(ctk.CTkToplevel):
             text_color="#E8ECF4"
         ).pack(anchor="w", padx=12, pady=(10, 2))
 
-        self.mode_var = tk.StringVar(
-            value="Difficulty-Based" if typing_cfg.get("timing_mode", "difficulty") == "difficulty" else "Fixed CPS"
-        )
+        self.mode_var = tk.StringVar(value="Difficulty-Based")
 
         rb1 = ctk.CTkRadioButton(
             c2,
@@ -250,15 +248,7 @@ class SettingsDialog(ctk.CTkToplevel):
             variable=self.mode_var,
             value="Difficulty-Based"
         )
-        rb1.pack(anchor="w", padx=14, pady=4)
-
-        rb2 = ctk.CTkRadioButton(
-            c2,
-            text="Fixed CPS (Metronomic steady pace, exact character delay = 1 / CPS)",
-            variable=self.mode_var,
-            value="Fixed CPS"
-        )
-        rb2.pack(anchor="w", padx=14, pady=(2, 10))
+        rb1.pack(anchor="w", padx=14, pady=(4, 10))
 
         # Punctuation & Newline Delays Card
         c3 = ctk.CTkFrame(tab, fg_color="#1C2029", corner_radius=10, border_width=1, border_color="#343B49")
@@ -818,7 +808,7 @@ class SettingsDialog(ctk.CTkToplevel):
         fs_row.pack(fill="x", padx=12, pady=(2, 6))
         ctk.CTkLabel(fs_row, text="Editor Font Size:", font=ctk.CTkFont(size=11), text_color="#cbd5e1").pack(side="left")
         self.ent_font_size = ctk.CTkEntry(fs_row, width=54)
-        self.ent_font_size.insert(0, str(max(10, min(32, int(editor_cfg.get("font_size", 15))))))
+        self.ent_font_size.insert(0, str(max(10, min(32, int(editor_cfg.get("font_size", 10))))))
         self.ent_font_size.pack(side="left", padx=(8, 4))
         ctk.CTkLabel(fs_row, text="px (10 - 32)", font=ctk.CTkFont(size=10), text_color="#64748b").pack(side="left")
 
@@ -980,14 +970,14 @@ class SettingsDialog(ctk.CTkToplevel):
             countdown_secs = 3
         indent_spaces = int(self.opt_indent.get().split()[0])
         try:
-            font_size = max(10, min(32, int(self.ent_font_size.get().strip()))) if hasattr(self, "ent_font_size") else 15
+            font_size = max(10, min(32, int(self.ent_font_size.get().strip()))) if hasattr(self, "ent_font_size") else 10
         except ValueError:
-            font_size = 15
+            font_size = 10
 
         new_config = {
             "typing": {
                 "speed_cps": speed_val,
-                "timing_mode": "difficulty" if is_diff else "fixed",
+                "timing_mode": "difficulty",
                 "use_numpad": False,
                 "punct_delay": punct_ms / 1000.0,
                 "newline_delay": newline_ms / 1000.0,

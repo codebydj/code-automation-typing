@@ -212,12 +212,14 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         # 1. Template selector removed
         self.assertFalse(hasattr(app.panel_editor, "opt_template"), "Template selector must be removed.")
 
-        # 2. Header tooltips attached
-        for btn_name in ("btn_new", "btn_open", "btn_save", "btn_history", "btn_checkpoint",
-                         "btn_continue_stopped", "btn_est_time", "btn_rest_pause", "btn_guide", "btn_settings"):
+        # 2. Header tooltips attached (Mark button removed in favor of auto Continue Stopped; Auto Pause beside Rest)
+        for btn_name in ("btn_new", "btn_open", "btn_save", "btn_history", "btn_continue_stopped",
+                         "btn_est_time", "btn_rest_pause", "btn_auto_pause", "btn_guide", "btn_settings"):
             widget = getattr(app, btn_name, None)
             self.assertIsNotNone(widget, f"Expected button '{btn_name}' on DeskPilotApp.")
             self.assertIsNotNone(getattr(widget, "_deskpilot_tooltip", None), f"Tooltip missing on {btn_name}.")
+        self.assertFalse(hasattr(app, "btn_checkpoint"), "Mark checkpoint button should be removed from toolbar.")
+        self.assertEqual(app.title(), "DeskPilot")
 
         # 3. Single unified Est time badge in Top Toolbar (no duplicate in editor footer, elapsed-only statusbar)
         app.panel_editor.set_code("x = 1\ny = 2\n", "check.py", "Python")
@@ -277,6 +279,93 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         fresh_panel.destroy()
 
         app.destroy()
+
+    def test_est_time_over_10_hours_and_rest_on_off_comparison(self):
+        """Verify >=10hr runs show date/day context and toolbar displays Rest ON vs Rest OFF comparison."""
+        from datetime import datetime
+        from automation.timing_controller import timing_controller
+        from main import DeskPilotApp
+
+        # 12 hours (43,200s): guaranteed >=10h (shows Today or Tomorrow/+1d depending on local hour)
+        clk_12h_full = timing_controller.format_completion_clock(43200, compact=False)
+        clk_12h_cmp = timing_controller.format_completion_clock(43200, compact=True)
+        self.assertRegex(clk_12h_full, r"(Today|Tomorrow|\+\d+d)")
+        self.assertRegex(clk_12h_full, r"(AM|PM)")
+        self.assertRegex(clk_12h_cmp, r"(Today|\+\d+d|\w{3} \d{2})")
+
+        # 36 hours (129,600s): guaranteed calendar day crossover
+        clk_36h = timing_controller.format_completion_clock(129600, compact=True)
+        self.assertRegex(clk_36h, r"(\+1d|\+2d|\w{3} \d{2})")
+
+        # Long code on DeskPilotApp displays BOTH Rest ON & Rest OFF in Est Time pill & tooltip
+        app = DeskPilotApp()
+        app.update()
+        long_code = "for i in range(100): print('DeskPilot timing check @#$')\n" * 60
+        app.panel_editor.set_code(long_code, "long_run.py", "Python")
+        app._update_estimated_time()
+        app.update()
+        badge_txt = app.btn_est_time.cget("text")
+        self.assertIn("ON", badge_txt)
+        self.assertIn("OFF", badge_txt)
+        tip = getattr(app.btn_est_time, "_deskpilot_tooltip", None)
+        self.assertIsNotNone(tip)
+        self.assertIn("Rest ON:", tip.text)
+        self.assertIn("Rest OFF:", tip.text)
+        app.destroy()
+
+    def test_auto_pause_focus_guard_allows_only_vscode_and_notepad(self):
+        """Verify Auto Pause Focus Guard permits VS Code / Notepad and pauses WhatsApp / SearchHost."""
+        from utils.window_guard import is_allowed_typing_window
+        from automation.sequence_executor import ExecutionState, executor
+        from main import DeskPilotApp
+
+        with patch("utils.window_guard.get_active_window_info", return_value=(1001, "Code.exe", "main.py - Visual Studio Code")):
+            ok, lbl = is_allowed_typing_window()
+            self.assertTrue(ok)
+            self.assertEqual(lbl, "VS Code")
+
+        with patch("utils.window_guard.get_active_window_info", return_value=(1002, "notepad.exe", "notes.txt - Notepad")):
+            ok, lbl = is_allowed_typing_window()
+            self.assertTrue(ok)
+            self.assertEqual(lbl, "Notepad")
+
+        with patch("utils.window_guard.get_active_window_info", return_value=(1003, "WhatsApp.exe", "WhatsApp")):
+            ok, lbl = is_allowed_typing_window()
+            self.assertFalse(ok)
+            self.assertIn("WhatsApp", lbl)
+
+        with patch("utils.window_guard.get_active_window_info", return_value=(1004, "SearchHost.exe", "Search")):
+            ok, lbl = is_allowed_typing_window()
+            self.assertFalse(ok)
+            self.assertIn("Search", lbl)
+
+        app = DeskPilotApp()
+        app.update()
+        app._auto_pause_enabled = True
+        with patch.object(executor, "get_state", return_value=ExecutionState.RUNNING):
+            with patch.object(executor, "pause") as mock_pause:
+                with patch("utils.window_guard.get_active_window_info", return_value=(1005, "WhatsApp.exe", "WhatsApp")):
+                    app._poll_auto_pause_guard()
+                    mock_pause.assert_called_once()
+        app.destroy()
+
+    def test_default_10px_font_and_difficulty_only_settings(self):
+        """Verify 10px default editor font size and Difficulty-only InlineSettingsPanel."""
+        import copy
+        from config import DEFAULT_CONFIG
+        from ui.ide_editor import IDECodeEditor
+        from main import DeskPilotApp
+
+        self.assertEqual(DEFAULT_CONFIG["editor"]["font_size"], 10)
+        app = DeskPilotApp()
+        app.update()
+        with patch("ui.ide_editor.load_config", return_value=copy.deepcopy(DEFAULT_CONFIG)):
+            fresh_ed = IDECodeEditor(app)
+            self.assertEqual(fresh_ed.font_size, 10)
+            fresh_ed.destroy()
+        self.assertEqual(app.panel_settings.mode_var.get(), "Difficulty-Based")
+        app.destroy()
+
 
 
 if __name__ == "__main__":

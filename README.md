@@ -7,13 +7,12 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 ## Key Features
 
 ### 1. Human-Like Typing Engine & Speed Controls
-- **Dynamic Character Difficulty Mode:** Varies typing delay per character based on physical keyboard row reach (`home_row`, `top_row`, `bottom_row`, `number_row`), symbol transitions, punctuation pauses, and line endings.
-- **Fixed CPS Mode:** Constant metronomic character cadence (`1 / CPS`) for steady pacing.
+- **Dynamic Character Difficulty Mode:** Exclusively powers realistic human typing — varies character delay based on physical keyboard row reach (`home_row`, `top_row`, `bottom_row`, `number_row`), symbol transitions, punctuation pauses, and line endings.
 - **Custom Speed & Countdown:** Choose preset speeds (`1.0`–`3.5 CPS`), drag the live slider, or enter any custom speed and custom startup countdown delay (`0s` instant or any custom second count).
 
 ### 2. Human Mistake Simulator (Chars & Words)
-- **Word Jump-Ahead Simulation:** Occasionally types a nearby upcoming word, pauses briefly like noticing a slip, backspaces one character at a time, and types the real word.
-- **Adjacent-Key Character Typos:** Simulates neighboring QWERTY key typos and removes them character-by-character.
+- **Word Jump-Ahead & Transposition Simulation:** Occasionally types a transposed/partial word or upcoming word with natural burst timing, pauses in cognitive realization, erases letter-by-letter with accelerating Backspaces, and types cleanly.
+- **Natural Character Typos:** Simulates adjacent QWERTY key slips, double-taps, and missed-Shift symbol slips, erasing character-by-character before recovering.
 - **Configurable Modes:** Switch between `Mixed (Both)`, `Words Only`, and `Chars Only` with adjustable typo chance.
 
 ### 3. VS Code & Multi-Language Auto-Indent Alignment
@@ -25,8 +24,11 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Continuous Demo Cursor Tester (2–33s):** Built directly into **Settings → Mouse** to continuously observe random natural cursor moves at custom `2s–33s` intervals until you click **Stop Demo**.
 - **100% Non-Destructive:** Clicking, dragging, and scrolling methods are removed from `MouseController` so IDE focus and caret placement are never disrupted.
 
-### 5. Single Unified Est Time + Finish Clock (`hh:mm AM/PM`)
-- **Top Toolbar Est Badge:** Displays total estimated duration (`HH:MM:SS`) alongside the predicted local wall-clock finish time (`hh:mm AM/PM`) in one unified clickable pill (`Est`), while the bottom status bar shows clean live `Elapsed` time.
+### 5. Estimated Time with Rest ON vs OFF & 10h+ Date Support
+- **Top Toolbar Est Badge:** Displays total estimated duration (`HH:MM:SS`) alongside predicted local completion clock times for **BOTH Rest ON and Rest OFF** when breaks apply — automatically appending day/date labels (`Today`, `+1d` / `Tomorrow`, or `MMM DD`) whenever runs reach **10+ hours** or cross midnight.
+
+### 6. Auto Pause Focus Guard (VS Code & Notepad Only)
+- **Toolbar `Auto Pause: ON / OFF` Pill:** Located directly beside **Rest** in the top toolbar. When active during typing, monitors foreground focus and pauses immediately if any other application opens (such as **WhatsApp**, **Windows Search**, or a browser) so keystrokes never leak outside **VS Code** or **Notepad**.
 
 ### 6. Code History, Unsaved Recovery & Continue Stopped Line
 - **Automatic Draft & File History:** Even if you paste code without saving to disk and close DeskPilot, reopening restores your last buffer automatically.
@@ -48,17 +50,17 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Open:** Open `.py`, `.js`, `.html`, `.css`, `.sql`, or `.txt` files asynchronously.
 - **Save (`F9`):** Save current editor code to disk and update History.
 - **History:** Open saved/pasted snippet history and jump straight to stopped lines.
-- **Mark (`F10`) & Clear (`×`):** Pin starting line/character checkpoint; click `×` to reset back to Line 1.
 - **Resume / Continue:** Enabled automatically whenever code was stopped mid-run; resumes directly from the highlighted stopped line.
-- **Time Badge (`00:00:00 · hh:mm AM/PM`):** Single unified Estimated Duration & Finish Clock indicator; click for full statistics popup.
+- **Time Badge (`00:00:00 · ON / OFF`):** Unified Estimated Duration & Finish Clock comparison (with `Today` / `+1d` date for 10h+ runs); click for full Rest ON vs Rest OFF breakdown.
 - **Rest: ON / OFF:** Toggle automatic human rest pauses cleanly from the header.
+- **Auto Pause: ON / OFF:** Focus guard beside **Rest** that auto-pauses typing whenever the active window is neither VS Code nor Notepad.
 - **Guide:** Open the 12-step animated Button Guide (`HowToUseDialog`).
 - **Settings (`Ctrl+,`):** Show or collapse the resizable right-side Settings Panel.
 
 ### Editor Header & Settings Panel
-- **Language / Indent Width (`2/4/8`) / Font Size (`10–32px`) / Copy / Expand:** Switch syntax lexer, tab width, scaled code + gutter font size, copy full code, or maximize editor width.
-- **Settings Tabs (`Auto`, `Rest`, `Mouse`, `General`):** Configure CPS speed, Difficulty vs Fixed cadence, typo simulation, smart VS Code indent, rest intervals, 4–7 Enter mouse rules, movement styles, 2–33s Continuous Demo Tester, and Startup Countdown.
-- **Action Dock (`START F5`, `Pause F6`, `Resume F7`, `Stop F8`):** Tactile & pill execution controls that adapt automatically between 1×4 and 2×2 layouts when resized.
+- **Language / Indent Width (`2/4/8`) / Font Size (`10–32px`, default `10px`) / Copy / Expand:** Switch syntax lexer, tab width, scaled code + gutter font size, copy full code, or maximize editor width.
+- **Settings Tabs (`Auto`, `Rest`, `Mouse`, `General`):** Configure CPS speed, Dynamic Character Difficulty cadence, typo simulation, smart VS Code indent, rest intervals, 4–7 Enter mouse rules, movement styles, 2–33s Continuous Demo Tester, and Startup Countdown.
+- **Action Dock (`START F5`, `Pause F6`, `Resume F7`, `Stop F8`):** Function-coded emerald/amber/cobalt/crimson tactile & pill execution controls that adapt automatically between 1×4 and 2×2 layouts when resized.
 
 ---
 

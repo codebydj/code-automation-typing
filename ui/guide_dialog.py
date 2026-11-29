@@ -39,16 +39,16 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
         "anim": "save_history",
     },
     {
-        "id": "checkpoint_mark",
-        "title": "3. Mark Checkpoint (F10) & Clear",
-        "icon": "checkpoint_ok",
-        "subtitle": "Toolbar Center · Pin Starting Line & Reset Marker",
+        "id": "auto_pause_guard",
+        "title": "3. Auto Pause Focus Guard (VS Code & Notepad)",
+        "icon": "shield",
+        "subtitle": "Toolbar Right Beside Rest · Prevents Typing Into Other Apps",
         "details": (
-            "• Mark Checkpoint (F10): Captures your exact cursor position (or active typing line during execution). Next time you click START, typing begins straight from that marked character without re-typing earlier lines.\n"
-            "• Clear Checkpoint (Red X): Appears beside the Mark button whenever a checkpoint is active; click it to reset your start point cleanly back to Line 1.\n"
-            "• Tip: Great for skipping already-typed boilerplate or restarting from a specific function."
+            "• Auto Pause: ON / OFF Toggle: Positioned directly beside the Rest button in the toolbar.\n"
+            "• Focus Protection: When enabled during live typing, DeskPilot checks the active foreground window every 250ms. If you switch away from VS Code or Notepad (for example, opening WhatsApp, a browser, or Windows Search), typing pauses automatically so code is never sent into the wrong window.\n"
+            "• Safe Resume: Refocus VS Code or Notepad and press F7 (or Resume) to continue from the exact paused character."
         ),
-        "anim": "checkpoint",
+        "anim": "auto_pause",
     },
     {
         "id": "continue_stopped",
@@ -66,23 +66,24 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
         "id": "estimated_clock",
         "title": "5. Estimated Time & Finish Clock",
         "icon": "clock",
-        "subtitle": "Toolbar Badge · Single Unified Duration + hh:mm AM/PM ETA",
+        "subtitle": "Toolbar Badge · Rest ON vs OFF Comparison + 10h+ Date ETA",
         "details": (
-            "• Unified Toolbar Badge: Displays both total estimated typing duration (HH:MM:SS) and the predicted local wall-clock finish time (e.g. 11:48 PM) if started right now.\n"
-            "• Smart Sampling: Accounts for your active CPS speed, Difficulty vs Fixed mode, 4–7 Enter mouse pauses, Rest Breaks, and Startup Countdown — staying fast even on 100k+ char files.\n"
-            "• Click Badge: Opens a detailed popup breakdown of character count, lines, mode, and finish time."
+            "• Unified Toolbar Badge: Displays estimated duration (HH:MM:SS) plus wall-clock finish time (e.g. 11:48 PM, or +1d / Tomorrow date automatically for runs >= 10 hours).\n"
+            "• Rest ON vs Rest OFF Comparison: Shows side-by-side finish times for BOTH Rest Breaks ON and Rest Breaks OFF in the toolbar pill, hover tooltip, and click popup breakdown.\n"
+            "• Smart Sampling: Accounts for your active CPS speed, Dynamic Character Difficulty, 4–7 Enter mouse pauses, Rest Breaks, and Startup Countdown — staying fast even on 100k+ char files."
         ),
         "anim": "clock_eta",
     },
     {
         "id": "rest_guide_settings",
-        "title": "6. Rest Toggle, Guide & Split Panel",
+        "title": "6. Rest Toggle, Auto Pause, Guide & Split Panel",
         "icon": "settings",
-        "subtitle": "Toolbar Right · Break Toggle & Resizable Settings Workspace",
+        "subtitle": "Toolbar Right · Break Toggle, Focus Guard & Resizable Workspace",
         "details": (
-            "• Rest: ON / OFF Pill: Toggles automatic human coffee/rest breaks on or off directly from the toolbar without opening Settings.\n"
+            "• Rest: ON / OFF Pill: Toggles automatic human coffee/rest breaks directly from the toolbar without opening Settings.\n"
+            "• Auto Pause: ON / OFF Pill: Protects active typing by pausing automatically if focus leaves VS Code or Notepad.\n"
             "• Guide Button: Opens this interactive animated button reference anytime.\n"
-            "• Settings Button (Ctrl+,) & Expand (Editor Header): Shows or collapses the right-side Settings Panel. Drag the vertical center divider left or right to resize Editor vs Settings widths (saved automatically)."
+            "• Settings Button (Ctrl+,) & Expand (Editor Header): Shows or collapses the right-side Settings Panel. Drag the vertical center divider left or right to resize Editor vs Settings widths."
         ),
         "anim": "split_panel",
     },
@@ -94,7 +95,7 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
         "details": (
             "• Language Selector: Switch between Python, JavaScript, HTML, CSS, SQL, and Plain Text Pygments syntax lexers.\n"
             "• Indent Width (2 / 4 / 8): Controls spaces inserted per Tab key and smart-indent alignment tab width.\n"
-            "• Font Size Dropdown (12px–Custom...): Synchronizes editor code font size and line-number gutter width immediately (range 10px–32px).\n"
+            "• Font Size Dropdown (10px–Custom...): Synchronizes editor code font size (default 10px) and line-number gutter width immediately (range 10px–32px).\n"
             "• Copy Code Icon: Copies the entire editor text to your clipboard with green confirmation flash."
         ),
         "anim": "editor_controls",
@@ -106,8 +107,7 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
         "subtitle": "Settings → Auto Tab · Custom CPS & Realistic Rhythm",
         "details": (
             "• Typing Speed Slider & Presets (1.0–3.5 CPS or Custom): Set any exact characters-per-second rate or pick quick chips.\n"
-            "• Dynamic Character Difficulty: Scales each keystroke by physical keyboard row (Home Row fastest, Top/Bottom rows slower, Numbers/Symbols slowest) plus natural punctuation pauses.\n"
-            "• Fixed CPS Mode: Uses constant uniform intervals (1 / CPS) for steady metronomic typing.\n"
+            "• Dynamic Character Difficulty: Exclusively active cadence mode — scales each keystroke naturally by physical QWERTY keyboard row (Home Row fastest, Top/Bottom slower, Numbers/Symbols slowest) plus natural punctuation pauses.\n"
             "• Fine Delays: Tune exact millisecond pauses after punctuation and newlines."
         ),
         "anim": "speed_difficulty",
@@ -412,16 +412,20 @@ class HowToUseDialog(ctk.CTkToplevel):
                 c.create_text(58, y + 19, anchor="w", text=fn, fill="#E8ECF4", font=("Segoe UI", 12, "bold"))
                 c.create_text(w - 58, y + 19, anchor="e", text=badge, fill=col, font=("Segoe UI", 11, "bold"))
 
-        elif anim_kind == "checkpoint":
-            c.create_text(w * 0.5, 20, text="Mark Checkpoint (F10) on Any Line -> Resume Exact Char", fill="#22C55E", font=("Segoe UI", 11, "bold"))
-            lines = ["import requests", "def fetch_all():", "    res = requests.get(URL)", "    return res.json()"]
-            pin_line = 2 if (t // 28) % 2 == 0 else 1
-            for i, ln in enumerate(lines):
-                y = 52 + i * 34
-                if i == pin_line:
-                    c.create_rectangle(40, y - 12, w - 40, y + 16, fill="#16261F", outline="#22C55E", width=2)
-                    c.create_oval(50, y - 4, 62, y + 8, fill="#22C55E", outline="")
-                c.create_text(74, y + 2, anchor="w", text=f"L{i+1}  {ln}", fill="#E8ECF4", font=("Consolas", 12))
+        elif anim_kind == "auto_pause":
+            c.create_text(w * 0.5, 20, text="Auto Pause Focus Guard — Only Types Into VS Code or Notepad", fill="#C4B5FD", font=("Segoe UI", 11, "bold"))
+            other_active = (t // 24) % 2 == 1
+            # Left box: VS Code / Notepad
+            c.create_rectangle(36, 52, w * 0.46, 134, fill="#162B22" if not other_active else "#171A21",
+                               outline="#22C55E" if not other_active else "#343B49", width=2)
+            c.create_text(w * 0.25, 82, text="VS Code / Notepad", fill="#22C55E" if not other_active else "#A4ADBD", font=("Segoe UI", 12, "bold"))
+            c.create_text(w * 0.25, 110, text="TYPING ACTIVE" if not other_active else "Unfocused", fill="#E8ECF4", font=("Segoe UI", 10))
+            # Right box: WhatsApp / Windows Search
+            c.create_rectangle(w * 0.54, 52, w - 36, 134, fill="#382A16" if other_active else "#171A21",
+                               outline="#F5B942" if other_active else "#343B49", width=2)
+            c.create_text(w * 0.75, 82, text="WhatsApp / Search", fill="#F5B942" if other_active else "#A4ADBD", font=("Segoe UI", 12, "bold"))
+            c.create_text(w * 0.75, 110, text="AUTO-PAUSED!" if other_active else "Inactive", fill="#FDE68A" if other_active else "#64748b", font=("Segoe UI", 10, "bold"))
+            c.create_text(w * 0.5, 170, text="Switch away -> instant Pause · Return & press F7 to Resume safely", fill="#A4ADBD", font=("Segoe UI", 11))
 
         elif anim_kind == "continue_stopped":
             c.create_text(w * 0.5, 20, text="Amber Stopped Highlight -> One-Click Continue Recovery", fill="#F5B942", font=("Segoe UI", 11, "bold"))
@@ -441,14 +445,16 @@ class HowToUseDialog(ctk.CTkToplevel):
             c.create_text(w * 0.5, 175 + depress, text="Resume L3", fill="#FFFFFF", font=("Segoe UI", 12, "bold"))
 
         elif anim_kind == "clock_eta":
-            c.create_text(w * 0.5, 20, text="Single Unified Toolbar Est Badge (Duration + hh:mm AM/PM)", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            c.create_text(w * 0.5, 20, text="Rest ON vs Rest OFF Completion + 10h+ Calendar Date ETA", fill="#38BDF8", font=("Segoe UI", 11, "bold"))
             pct = ((t * 2) % 100) / 100.0
-            c.create_rectangle(w * 0.5 - 150, 48, w * 0.5 + 150, 88, fill="#1B2230", outline="#24B4FB", width=2)
-            rem_s = int((1.0 - pct) * 420)
-            c.create_text(w * 0.5, 68, text=f"00:{rem_s // 60:02d}:{rem_s % 60:02d}  ·  11:48 PM", fill="#E8ECF4", font=("Consolas", 14, "bold"))
-            c.create_rectangle(56, 114, w - 56, 136, fill="#171A21", outline="#343B49", width=2)
-            c.create_rectangle(58, 116, 58 + (w - 116) * pct, 134, fill="#1899D6", outline="")
-            c.create_text(w * 0.5, 162, text="Updates dynamically as speed, rest breaks & progress change", fill="#A4ADBD", font=("Segoe UI", 11))
+            c.create_rectangle(44, 46, w - 44, 96, fill="#152232", outline="#38BDF8", width=2)
+            rem_h = 10 + int((1.0 - pct) * 2)
+            rem_m = int((1.0 - pct) * 55) % 60
+            c.create_text(w * 0.5, 63, text=f"{rem_h:02d}:{rem_m:02d}:12 · ON +1d 8:42 AM | OFF +1d 7:18 AM", fill="#E8ECF4", font=("Consolas", 12, "bold"))
+            c.create_text(w * 0.5, 84, text="Includes +1d / Today date automatically for 10+ hr runs", fill="#36CFC9", font=("Segoe UI", 10))
+            c.create_rectangle(56, 118, w - 56, 138, fill="#171A21", outline="#343B49", width=2)
+            c.create_rectangle(58, 120, 58 + (w - 116) * pct, 136, fill="#16A34A", outline="")
+            c.create_text(w * 0.5, 166, text="Click Est Time badge anytime for Rest ON vs Rest OFF breakdown", fill="#A4ADBD", font=("Segoe UI", 11))
 
         elif anim_kind == "split_panel":
             c.create_text(w * 0.5, 20, text="Resizable Split Divider + Rest Break Countdown Toggle", fill="#22C55E", font=("Segoe UI", 11, "bold"))
@@ -468,19 +474,19 @@ class HowToUseDialog(ctk.CTkToplevel):
             c.create_text(58, h * 0.55, anchor="w", text=code_sample, fill="#E8ECF4", font=("Consolas", sz, "bold"))
 
         elif anim_kind == "speed_difficulty":
-            c.create_text(w * 0.5, 20, text="Dynamic Character Difficulty vs Fixed Metronomic CPS", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
+            c.create_text(w * 0.5, 20, text="Dynamic Character Difficulty Pacing (Active Mode)", fill="#24B4FB", font=("Segoe UI", 11, "bold"))
             pos = (t % 45) / 45.0
-            c.create_text(54, 62, anchor="w", text="Fixed CPS:", fill="#A4ADBD", font=("Segoe UI", 11, "bold"))
+            c.create_text(54, 66, anchor="w", text="Home Row:", fill="#22C55E", font=("Segoe UI", 11, "bold"))
             for i in range(6):
-                col = "#24B4FB" if i / 6.0 <= pos else "#222733"
-                c.create_rectangle(170 + i * 42, 50, 204 + i * 42, 74, fill=col, outline="#24B4FB")
-            c.create_text(54, 120, anchor="w", text="Difficulty:", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
-            widths = [24, 24, 38, 52, 26, 48]  # home-row fast vs symbol slow
+                col = "#22C55E" if i / 6.0 <= pos else "#222733"
+                c.create_rectangle(170 + i * 32, 54, 196 + i * 32, 78, fill=col, outline="#22C55E")
+            c.create_text(54, 120, anchor="w", text="Symbols:", fill="#36CFC9", font=("Segoe UI", 11, "bold"))
+            widths = [46, 38, 52, 42, 48, 56]
             x_cur = 170
             for i, bw in enumerate(widths):
-                col = "#22C55E" if i / 6.0 <= pos else "#222733"
-                c.create_rectangle(x_cur, 108, x_cur + bw, 132, fill=col, outline="#22C55E")
-                x_cur += bw + 8
+                col = "#36CFC9" if i / 6.0 <= pos else "#222733"
+                c.create_rectangle(x_cur, 108, x_cur + bw, 132, fill=col, outline="#36CFC9")
+                x_cur += bw + 6
             c.create_text(w * 0.5, 168, text="Easy letters type quickly · Number-row & symbols pause naturally", fill="#A4ADBD", font=("Segoe UI", 11))
 
         elif anim_kind == "typing_typo":

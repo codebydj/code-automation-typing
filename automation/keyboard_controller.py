@@ -207,18 +207,18 @@ class KeyboardController:
         telemetry_base: Optional[Dict[str, Any]] = None
     ) -> bool:
         """
-        Simulate an authentic human word mistake: jumping ahead to the next word,
-        typing it, pausing in cognitive realization, backspacing it letter-by-letter,
-        and pausing briefly before resuming typing the actual word.
+        Simulate an authentic human word mistake: jumping ahead or scrambling a partial word,
+        typing with irregular burst cadence, hesitating in natural realization ("Wait!"),
+        first-backspace hesitation followed by accelerating Backspace erasure, and brief refocus.
         """
         try:
             mistake_to_type = mistake_word[:6] if len(mistake_word) > 6 else mistake_word
             logger.action(
                 "KEYBOARD",
-                f"Simulating human word mistake: jumping ahead to type '{mistake_to_type}' instead of '{current_word}'"
+                f"Simulating human word mistake: typed '{mistake_to_type}' instead of '{current_word}'"
             )
 
-            # 1. Type mistake word character by character
+            # 1. Type mistake characters with realistic variable human burst rhythm
             for i, mc in enumerate(mistake_to_type):
                 self.type_character(mc, tab_width=tab_width)
                 if progress_callback and telemetry_base:
@@ -232,39 +232,49 @@ class KeyboardController:
                         progress_callback(t)
                     except Exception:
                         pass
-                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+                # Fast accidental keystrokes with occasional micro-hesitation before noticing
+                char_gap = random.uniform(0.048, 0.125)
+                if i == len(mistake_to_type) - 1:
+                    char_gap += random.uniform(0.02, 0.08)
+                safety.interruptible_sleep(char_gap)
 
-            # 2. Natural human realization pause (0.24s - 0.45s: "Wait, that's the next word!")
+            # 2. Natural human double-take realization pause ("Wait, wrong word!")
             if progress_callback and telemetry_base:
                 try:
                     t = dict(telemetry_base)
                     t.update({
                         "is_mistake": True,
-                        "status": f"Realized mistake: '{mistake_to_type}' -> Erasing letter-by-letter..."
+                        "status": f"Noticed mistake: '{mistake_to_type}' -> Erasing..."
                     })
                     progress_callback(t)
                 except Exception:
                     pass
-            safety.interruptible_sleep(random.uniform(0.24, 0.45))
+            safety.interruptible_sleep(random.uniform(0.24, 0.54))
 
-            # 3. Erase mistake word one-by-one with Backspace
-            for i in range(len(mistake_to_type)):
+            # 3. Erase one-by-one: slower first Backspace reaching key, then accelerating burst
+            n_del = len(mistake_to_type)
+            for i in range(n_del):
                 pyautogui.press("backspace")
                 if progress_callback and telemetry_base:
                     try:
-                        rem_word = mistake_to_type[:len(mistake_to_type) - 1 - i]
+                        rem_word = mistake_to_type[:n_del - 1 - i]
                         t = dict(telemetry_base)
                         t.update({
                             "is_mistake": True,
-                            "status": f"Erasing: '{rem_word}'..." if rem_word else "Erasing complete -> Retyping actual word"
+                            "status": f"Erasing: '{rem_word}'..." if rem_word else "Cleared -> Retyping"
                         })
                         progress_callback(t)
                     except Exception:
                         pass
-                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+                if i == 0:
+                    safety.interruptible_sleep(random.uniform(0.13, 0.24))
+                elif i < n_del - 1:
+                    safety.interruptible_sleep(random.uniform(0.048, 0.105))
+                else:
+                    safety.interruptible_sleep(random.uniform(0.07, 0.15))
 
-            # 4. Brief cognitive re-focus pause before typing the actual word (0.15s - 0.28s)
-            safety.interruptible_sleep(random.uniform(0.15, 0.28))
+            # 4. Brief natural breath/re-aim pause before typing the right word
+            safety.interruptible_sleep(random.uniform(0.14, 0.30))
             return True
         except Exception as e:
             logger.warning("KEYBOARD", f"Word mistake simulation error: {e}")
@@ -272,46 +282,61 @@ class KeyboardController:
 
     def _simulate_human_mistake(self, ch: str, tab_width: Optional[int] = None) -> bool:
         """
-        Simulate an authentic human typo, reaction delay, and one-by-one Backspace correction.
+        Simulate an authentic human typo: adjacent QWERTY slip, accidental double-tap,
+        or shifted/unshifted symbol slip, followed by realistic noticing latency and Backspace correction.
         """
         try:
-            # 1. Determine realistic wrong character(s)
+            symbol_slips = {
+                "(": "9", ")": "0", "{": "[", "}": "]", "_": "-", "+": "=",
+                ":": ";", "\"": "'", "<": ",", ">": ".", "?": "/", "!": "1",
+                "@": "2", "#": "3", "$": "4", "%": "5", "&": "7", "*": "8",
+            }
             ch_lower = ch.lower()
-            adjacent = self.QWERTY_ADJACENT.get(ch_lower)
-            if adjacent:
-                wrong_char = random.choice(adjacent)
+            wrong_seq = []
+
+            roll = random.random()
+            if ch in symbol_slips and roll < 0.45:
+                # Common missed-Shift symbol typo (e.g., 9 instead of (, ; instead of :)
+                wrong_seq = [symbol_slips[ch]]
+            elif ch.isalnum() and roll < 0.22:
+                # Accidental quick double-tap / linger slip (e.g., 'tt' or wrong + same char)
+                adjacent = self.QWERTY_ADJACENT.get(ch_lower)
+                adj_ch = random.choice(adjacent) if adjacent else ch_lower
+                if ch.isupper() and adj_ch.isalpha():
+                    adj_ch = adj_ch.upper()
+                wrong_seq = [ch, adj_ch]
             else:
-                wrong_char = random.choice("abcdefghijklmnopqrstuvwxyz")
-
-            if ch.isupper() and wrong_char.isalpha():
-                wrong_char = wrong_char.upper()
-
-            # Sometimes human fat-fingers 2 characters (20% chance)
-            wrong_seq = [wrong_char]
-            if random.random() < 0.20:
-                second_adj = self.QWERTY_ADJACENT.get(wrong_char.lower(), ['e'])
-                second_char = random.choice(second_adj)
-                if ch.isupper() and second_char.isalpha():
-                    second_char = second_char.upper()
-                wrong_seq.append(second_char)
+                adjacent = self.QWERTY_ADJACENT.get(ch_lower)
+                wrong_char = random.choice(adjacent) if adjacent else random.choice("abcdefghijklmnopqrstuvwxyz")
+                if ch.isupper() and wrong_char.isalpha():
+                    wrong_char = wrong_char.upper()
+                wrong_seq = [wrong_char]
+                # Occasional 2-key overshoot (fat-finger neighbor drag, ~18%)
+                if random.random() < 0.18:
+                    second_adj = self.QWERTY_ADJACENT.get(wrong_char.lower(), ["e"])
+                    second_char = random.choice(second_adj)
+                    if ch.isupper() and second_char.isalpha():
+                        second_char = second_char.upper()
+                    wrong_seq.append(second_char)
 
             logger.action("KEYBOARD", f"Simulating human typo: accidentally typed '{''.join(wrong_seq)}' instead of '{ch}'")
 
-            # 2. Type wrong character(s)
-            for wc in wrong_seq:
+            # 2. Type wrong character(s) with crisp natural key press gaps
+            for idx_w, wc in enumerate(wrong_seq):
                 self.type_character(wc, tab_width=tab_width)
-                safety.interruptible_sleep(random.uniform(0.08, 0.16))
+                safety.interruptible_sleep(random.uniform(0.05, 0.12) if idx_w == 0 else random.uniform(0.06, 0.15))
 
-            # 3. Natural human reaction pause (0.16s - 0.36s: realizing mistake)
-            safety.interruptible_sleep(random.uniform(0.16, 0.36))
+            # 3. Natural human reaction / double-take pause before reaching Backspace
+            safety.interruptible_sleep(random.uniform(0.18, 0.44))
 
-            # 4. Erase mistake characters one by one with Backspace
-            for _ in wrong_seq:
+            # 4. Erase mistake characters one-by-one (first backspace slightly heavier)
+            for idx_b in range(len(wrong_seq)):
                 pyautogui.press("backspace")
-                safety.interruptible_sleep(random.uniform(0.09, 0.18))
+                gap = random.uniform(0.11, 0.20) if idx_b == 0 else random.uniform(0.055, 0.115)
+                safety.interruptible_sleep(gap)
 
-            # 5. Brief pause before typing the correct character (0.10s - 0.22s)
-            safety.interruptible_sleep(random.uniform(0.10, 0.22))
+            # 5. Brief refocus pause before typing intended character
+            safety.interruptible_sleep(random.uniform(0.11, 0.25))
             return True
         except Exception as e:
             logger.warning("KEYBOARD", f"Mistake simulation error: {e}")
@@ -578,10 +603,21 @@ class KeyboardController:
                             line_end = total_chars
                         line_rest = text[cur_end:line_end]
                         words_ahead = [w for w in re.findall(r'[a-zA-Z0-9_]+', line_rest) if len(w) >= 2]
-                        if words_ahead:
-                            mistake_word = words_ahead[0]
+                        # Mix natural word slips: transposed letters ("teh"/"improt"), partial jump-ahead, or neighbor word
+                        slip_roll = random.random()
+                        if len(cur_word) >= 4 and slip_roll < 0.42:
+                            # Natural letter transposition or premature suffix slip on current word
+                            swap_idx = random.randint(0, len(cur_word) - 2)
+                            chars_w = list(cur_word)
+                            chars_w[swap_idx], chars_w[swap_idx + 1] = chars_w[swap_idx + 1], chars_w[swap_idx]
+                            transposed = "".join(chars_w)
+                            mistake_word = transposed[:random.randint(3, min(6, len(transposed)))]
+                        elif words_ahead:
+                            cand = words_ahead[0]
+                            cut = random.randint(2, min(6, len(cand))) if len(cand) >= 4 and slip_roll < 0.72 else min(6, len(cand))
+                            mistake_word = cand[:cut]
                         else:
-                            mistake_word = random.choice(["response", "await", "options", "items", "data", "fetch", "result", "payload"])
+                            mistake_word = random.choice(["resp", "awai", "opti", "item", "data", "fetc", "resl", "payl"])
 
                         telemetry_draft = {
                             "index": human_idx,

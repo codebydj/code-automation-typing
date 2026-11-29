@@ -378,14 +378,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self._speed_preset_btns[p] = btn
         self._highlight_speed_preset(current_speed)
 
-        # --- CARD 2: TIMING CADENCE MODE ---
+        # --- CARD 2: TIMING CADENCE MODE (Dynamic Character Difficulty Only) ---
         c2 = self._make_card(tab)
         c2.pack(fill="x", padx=6, pady=8)
         self._make_card_title(c2, "Timing Cadence Mode", "clock", "#4F8CFF")
 
-        self.mode_var = tk.StringVar(
-            value="Difficulty-Based" if typing_cfg.get("timing_mode", "difficulty") == "difficulty" else "Fixed CPS"
-        )
+        self.mode_var = tk.StringVar(value="Difficulty-Based")
 
         rb1 = ctk.CTkRadioButton(
             c2,
@@ -401,23 +399,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             border_color="#535D70",
             command=self._on_any_setting_changed
         )
-        rb1.pack(anchor="w", padx=16, pady=(6, 6))
-
-        rb2 = ctk.CTkRadioButton(
-            c2,
-            text="Fixed CPS (Steady metronomic delay = 1 / CPS)",
-            variable=self.mode_var,
-            value="Fixed CPS",
-            radiobutton_width=20,
-            radiobutton_height=20,
-            font=ctk.CTkFont(family="Segoe UI", size=13),
-            text_color="#A4ADBD",
-            fg_color="#4F8CFF",
-            hover_color="#3B7BE8",
-            border_color="#535D70",
-            command=self._on_any_setting_changed
-        )
-        rb2.pack(anchor="w", padx=16, pady=(2, 16))
+        rb1.pack(anchor="w", padx=16, pady=(6, 16))
 
         # --- CARD 3: FINE DELAYS ---
         c3 = self._make_card(tab)
@@ -957,13 +939,13 @@ class InlineSettingsPanel(ctk.CTkFrame):
             font=ctk.CTkFont(family="Consolas", size=14),
             justify="center"
         )
-        curr_fs = max(10, min(32, int(editor_cfg.get("font_size", 15))))
+        curr_fs = max(10, min(32, int(editor_cfg.get("font_size", 10))))
         self.ent_font_size.insert(0, str(curr_fs))
         self.ent_font_size.pack(side="left", padx=(10, 4))
         self.ent_font_size.bind("<KeyRelease>", lambda _e: self._on_any_setting_changed(debounced=True))
         ctk.CTkLabel(fs_row, text="px", font=ctk.CTkFont(family="Segoe UI", size=12), text_color="#A4ADBD").pack(side="left", padx=(0, 8))
 
-        for p_fs in (13, 15, 17, 20):
+        for p_fs in (10, 12, 15, 18):
             ctk.CTkButton(
                 fs_row,
                 text=f"{p_fs}",
@@ -1044,12 +1026,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.btn_how_to_use = make_pill_button(
             help_row,
             text=" How to Use Guide",
-            image=self._icon("help", "#FFFFFF", 15),
+            image=self._icon("help", "#E0E7FF", 15),
             compound="left",
-            fill_color="#24B4FB",
-            hover_color="#0071E2",
-            border_color="#24B4FB",
-            text_color="#FFFFFF",
+            fill_color="#312E81",
+            hover_color="#4338CA",
+            border_color="#818CF8",
+            text_color="#E0E7FF",
             corner_radius=12,
             height=36,
             command=self._handle_open_guide
@@ -1059,12 +1041,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.btn_panel_history = make_pill_button(
             help_row,
             text=" History",
-            image=self._icon("history", "#E8ECF4", 14),
+            image=self._icon("history", "#2DD4BF", 14),
             compound="left",
-            fill_color="#1D2330",
-            hover_color="#0071E2",
-            border_color="#24B4FB",
-            text_color="#E8ECF4",
+            fill_color="#132A2E",
+            hover_color="#1B3C42",
+            border_color="#2DD4BF",
+            text_color="#CCFBF1",
             corner_radius=12,
             height=36,
             command=self._handle_open_history
@@ -1091,9 +1073,9 @@ class InlineSettingsPanel(ctk.CTkFrame):
             text=" START",
             image=self._icon("play", "#FFFFFF", 15),
             compound="left",
-            face_color="#1899D6",
-            hover_color="#1CB0F6",
-            lip_color="#1175A6",
+            face_color="#16A34A",
+            hover_color="#22C55E",
+            lip_color="#0F7434",
             text_color="#FFFFFF",
             corner_radius=14,
             height=42,
@@ -1104,12 +1086,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.btn_pause = make_pill_button(
             dock,
             text=" Pause",
-            image=self._icon("pause", "#E8ECF4", 14),
+            image=self._icon("pause", "#F5B942", 14),
             compound="left",
-            fill_color="#222733",
-            hover_color="#0071E2",
-            border_color="#343B49",
-            text_color="#E8ECF4",
+            fill_color="#2D2414",
+            hover_color="#453519",
+            border_color="#F5B942",
+            text_color="#FDE68A",
             corner_radius=12,
             border_width=2,
             height=40,
@@ -1137,12 +1119,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
         self.btn_stop = make_pill_button(
             dock,
             text=" Stop",
-            image=self._icon("stop", "#EF5350", 14),
+            image=self._icon("stop", "#EF4444", 14),
             compound="left",
-            fill_color="#2D1D21",
-            hover_color="#993232",
-            border_color="#EF5350",
-            text_color="#EF5350",
+            fill_color="#3B181C",
+            hover_color="#DC2626",
+            border_color="#EF4444",
+            text_color="#FCA5A5",
             corner_radius=12,
             border_width=2,
             height=40,
@@ -1329,12 +1311,12 @@ class InlineSettingsPanel(ctk.CTkFrame):
         try:
             font_size = max(10, min(32, int(self.ent_font_size.get().strip())))
         except (ValueError, AttributeError):
-            font_size = 15
+            font_size = 10
 
         merged = copy.deepcopy(self.config_data)
         merged["typing"] = {
             "speed_cps": speed_val,
-            "timing_mode": "difficulty" if is_diff else "fixed",
+            "timing_mode": "difficulty",
             "use_numpad": False,
             "punct_delay": punct_ms / 1000.0,
             "newline_delay": newline_ms / 1000.0,
@@ -1421,8 +1403,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self.lbl_cps_badge.configure(text=f" {s:.1f} CPS")
             self._highlight_speed_preset(s)
 
-            mode = str(t_cfg.get("timing_mode", "difficulty")).lower()
-            self.mode_var.set("Difficulty-Based" if "diff" in mode else "Fixed CPS")
+            self.mode_var.set("Difficulty-Based")
 
             rp_enabled = bool(cfg.get("random_pause", {}).get("enabled", True))
             self.chk_rest_enabled.select() if rp_enabled else self.chk_rest_enabled.deselect()
@@ -1431,7 +1412,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self.ent_countdown.delete(0, "end")
             self.ent_countdown.insert(0, str(cd_secs))
 
-            fs = max(10, min(32, int(cfg.get("editor", {}).get("font_size", 15))))
+            fs = max(10, min(32, int(cfg.get("editor", {}).get("font_size", 10))))
             if hasattr(self, "ent_font_size"):
                 self.ent_font_size.delete(0, "end")
                 self.ent_font_size.insert(0, str(fs))
@@ -1633,7 +1614,7 @@ class InlineSettingsPanel(ctk.CTkFrame):
             self.opt_indent.set("4 spaces")
             if hasattr(self, "ent_font_size"):
                 self.ent_font_size.delete(0, "end")
-                self.ent_font_size.insert(0, "15")
+                self.ent_font_size.insert(0, "10")
             self.chk_chime.select()
             self.chk_autoscroll.select()
         finally:

@@ -197,19 +197,17 @@ class TestSettingsAndResponsiveness(unittest.TestCase):
         app.destroy()
 
     def test_character_based_difficulty_mode_selection(self):
-        """Verify _is_difficulty_mode recognizes Difficulty, Difficulty-Based, and Fixed CPS."""
+        """Verify Dynamic Character Difficulty mode is enforced cleanly in DeskPilot UI."""
         from main import DeskPilotApp
         app = DeskPilotApp()
         app.update()
 
-        app.opt_mode.set("Difficulty")
-        self.assertTrue(app._is_difficulty_mode(), "'Difficulty' option must activate difficulty mode.")
-
+        self.assertTrue(app._is_difficulty_mode(), "Difficulty-Based cadence must be active by default.")
         app.opt_mode.set("Difficulty-Based")
-        self.assertTrue(app._is_difficulty_mode(), "'Difficulty-Based' option must activate difficulty mode.")
+        self.assertTrue(app._is_difficulty_mode(), "'Difficulty-Based' option must keep difficulty mode active.")
 
         app.opt_mode.set("Fixed CPS")
-        self.assertFalse(app._is_difficulty_mode(), "'Fixed CPS' option must deactivate difficulty mode.")
+        self.assertTrue(app._is_difficulty_mode(), "UI enforces Dynamic Character Difficulty only (Fixed CPS removed).")
         app.destroy()
 
     def test_minute_based_rest_break_estimate(self):

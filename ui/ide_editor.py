@@ -232,9 +232,9 @@ class IDECodeEditor(ctk.CTkFrame):
         if self.indent_width not in (2, 4, 8):
             self.indent_width = 4
         try:
-            self.font_size = max(10, min(32, int(editor_config.get("font_size", 15))))
+            self.font_size = max(10, min(32, int(editor_config.get("font_size", 10))))
         except (TypeError, ValueError):
-            self.font_size = 15
+            self.font_size = 10
 
         # Debouncing timers for high responsiveness
         self._highlight_job = None
@@ -357,7 +357,7 @@ class IDECodeEditor(ctk.CTkFrame):
         self.opt_indent_width.set(str(self.indent_width))
         self.opt_indent_width.pack(side="left", padx=3)
 
-        font_vals = ["12px", "13px", "14px", "15px", "16px", "18px", "20px", "24px", "Custom..."]
+        font_vals = ["10px", "11px", "12px", "13px", "14px", "15px", "16px", "18px", "20px", "24px", "Custom..."]
         curr_f_label = f"{self.font_size}px"
         if curr_f_label not in font_vals:
             font_vals.insert(0, curr_f_label)
@@ -930,18 +930,37 @@ class IDECodeEditor(ctk.CTkFrame):
         speed_cps = float(target_cfg.get("speed_cps", getattr(self, "_speed_cps", 3.0)))
         countdown = int(target_cfg.get("countdown_seconds", getattr(self, "_countdown_seconds", 3)))
         mouse_enabled = bool(target_cfg.get("line_mouse_enabled", getattr(self, "_line_mouse_enabled", True)))
-        use_diff = getattr(self, "_use_difficulty", True)
-        rand_pause_enabled = bool(target_cfg.get("random_pause_enabled", getattr(self, "_random_pause_enabled", True)))
+        use_diff = True
+        cfg_full = load_config()
+        rp_cfg = cfg_full.get("random_pause", {})
+        rand_pause_enabled = bool(rp_cfg.get("enabled", target_cfg.get("random_pause_enabled", getattr(self, "_random_pause_enabled", True))))
+        rp_work = (float(rp_cfg.get("work_min_minutes", 20.0)), float(rp_cfg.get("work_max_minutes", 25.0)))
+        rp_brk = (float(rp_cfg.get("break_min_minutes", 3.0)), float(rp_cfg.get("break_max_minutes", 5.0)))
 
-        total_seconds, time_str = timing_controller.calculate_sequence_estimate(
+        tot_on, str_on = timing_controller.calculate_sequence_estimate(
             text=code,
             cps=speed_cps,
             countdown_seconds=countdown,
             mouse_move_enabled=mouse_enabled,
             use_difficulty=use_diff,
-            random_pause_enabled=rand_pause_enabled
+            random_pause_enabled=True,
+            work_interval_minutes=rp_work,
+            break_duration_minutes=rp_brk,
         )
-        finish_clock = timing_controller.format_completion_clock(total_seconds)
+        tot_off, str_off = timing_controller.calculate_sequence_estimate(
+            text=code,
+            cps=speed_cps,
+            countdown_seconds=countdown,
+            mouse_move_enabled=mouse_enabled,
+            use_difficulty=use_diff,
+            random_pause_enabled=False,
+        )
+        total_seconds = tot_on if rand_pause_enabled else tot_off
+        time_str = str_on if rand_pause_enabled else str_off
+
+        clock_on = timing_controller.format_completion_clock(tot_on, compact=False) if code.strip() else "--:--"
+        clock_off = timing_controller.format_completion_clock(tot_off, compact=False) if code.strip() else "--:--"
+        finish_clock = clock_on if rand_pause_enabled else clock_off
 
         if hasattr(self, "lbl_est_time"):
             self.lbl_est_time.configure(text=f" {time_str} (Ends {finish_clock})")
@@ -952,19 +971,21 @@ class IDECodeEditor(ctk.CTkFrame):
                 from tkinter import messagebox
                 chars = len(code)
                 lines = code.count("\n") + 1
-                mode_desc = "Dynamic Character Difficulty" if use_diff else "Fixed CPS (Steady)"
+                hrs_note = "\n• Multi-Hour Run (10h+): Includes Today / Tomorrow date stamp." if tot_on >= 36000 or tot_off >= 36000 else ""
+                active_tag = "Rest: ON" if rand_pause_enabled else "Rest: OFF"
                 msg = (
                     f"Code Statistics & Estimated Completion Time:\n\n"
-                    f"• Total Characters: {chars}\n"
-                    f"• Total Lines: {lines}\n"
-                    f"• Mode: {mode_desc}\n"
+                    f"• Total Characters: {chars:,}\n"
+                    f"• Total Lines: {lines:,}\n"
+                    f"• Cadence Mode: Dynamic Character Difficulty\n"
                     f"• Base Speed: {speed_cps:.1f} CPS\n"
                     f"• Mouse Movement After Lines: {'Enabled' if mouse_enabled else 'Disabled'}\n"
-                    f"• Startup Countdown: {countdown} seconds\n\n"
-                    f"Estimated Duration: {time_str} ({total_seconds} seconds)\n"
-                    f"Finishes Around: {finish_clock} (if started now)"
+                    f"• Startup Countdown: {countdown} seconds{hrs_note}\n\n"
+                    f"━━ Rest Mode Comparison (Active: {active_tag}) ━━\n"
+                    f"• With Rest ON:   {str_on}  -> Finishes {clock_on}\n"
+                    f"• With Rest OFF:  {str_off}  -> Finishes {clock_off}"
                 )
-                messagebox.showinfo("Estimated Completion Time", msg, parent=self)
+                messagebox.showinfo("Estimated Completion Time (Rest ON vs OFF)", msg, parent=self)
             except Exception:
                 pass
 

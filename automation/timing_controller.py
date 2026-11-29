@@ -330,11 +330,27 @@ class TimingController:
         }
 
     @staticmethod
-    def format_completion_clock(total_seconds: float) -> str:
-        """Return wall-clock completion timestamp formatted as hh:mm AM/PM."""
+    def format_completion_clock(total_seconds: float, compact: bool = False) -> str:
+        """
+        Return wall-clock completion timestamp formatted cleanly as hh:mm AM/PM.
+        Includes day/date context when duration >= 10 hours (>= 36,000s) or when
+        completion crosses into the next calendar day.
+        """
         from datetime import datetime, timedelta
-        finish_dt = datetime.now() + timedelta(seconds=max(0, int(round(total_seconds))))
-        return finish_dt.strftime("%I:%M %p").lstrip("0") or finish_dt.strftime("%I:%M %p")
+        sec = max(0, int(round(total_seconds)))
+        now_dt = datetime.now()
+        finish_dt = now_dt + timedelta(seconds=sec)
+        clock_str = finish_dt.strftime("%I:%M %p").lstrip("0") or finish_dt.strftime("%I:%M %p")
+        day_diff = (finish_dt.date() - now_dt.date()).days
+
+        if day_diff == 1:
+            return f"+1d {clock_str}" if compact else f"Tomorrow, {clock_str} (+1d)"
+        elif day_diff > 1:
+            date_lbl = finish_dt.strftime("%b %d")
+            return f"{date_lbl} {clock_str}" if compact else f"{date_lbl}, {clock_str} (+{day_diff}d)"
+        elif sec >= 36000:
+            return f"Today {clock_str}" if compact else f"Today, {clock_str} (10h+)"
+        return clock_str
 
     # =========================================================================
     # 4. TOTAL ESTIMATED TIME CALCULATION
