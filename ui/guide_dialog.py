@@ -64,11 +64,11 @@ GUIDE_STEPS: List[Dict[str, Any]] = [
     },
     {
         "id": "estimated_clock",
-        "title": "5. Estimated Time (est: hh mm | upto 10hr)",
+        "title": "5. Estimated Time (est: hh mm | upto Custom Nhr)",
         "icon": "clock",
-        "subtitle": "Toolbar Badge · hh mm Duration + upto 10hr Today/Tmrw + Rest ON/OFF",
+        "subtitle": "Toolbar Badge & Hour Input · hh mm Duration + upto Nhr Today/Tmrw + Rest ON/OFF",
         "details": (
-            "• Toolbar Badge Format: Displays 'est: 02h 15m | upto 10hr Tmrw 5:22 AM' (total estimated hh mm + live +10hr completion time with Today/Tmrw).\n"
+            "• Toolbar Badge Format: Displays 'est: 02h 15m | upto 10hr Tmrw 5:22 AM' alongside a custom [10] hr input box so you can type any hour target (e.g., 6, 8, 10, 12) and see when it finishes live.\n"
             "• Rest ON vs Rest OFF Breakdown: Hover or click the Est badge anytime to inspect exact Rest ON and Rest OFF hh mm totals and Today/Tomorrow completion clocks."
         ),
         "anim": "clock_eta",

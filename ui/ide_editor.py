@@ -962,7 +962,12 @@ class IDECodeEditor(ctk.CTkFrame):
 
         clock_on = timing_controller.format_day_clock(tot_on, compact=False) if code.strip() else "--:--"
         clock_off = timing_controller.format_day_clock(tot_off, compact=False) if code.strip() else "--:--"
-        ten_hr_full = timing_controller.format_ten_hour_window(compact=False)
+        try:
+            upto_h = max(0.5, min(168.0, float(cfg_full.get("typing", {}).get("upto_hours", 10))))
+        except (TypeError, ValueError):
+            upto_h = 10.0
+        upto_lbl = f"{int(upto_h)}hr" if float(upto_h).is_integer() else f"{float(upto_h):g}hr"
+        ten_hr_full = timing_controller.format_ten_hour_window(compact=False, hours=upto_h)
         finish_clock = clock_on if rand_pause_enabled else clock_off
 
         if hasattr(self, "lbl_est_time"):
@@ -986,10 +991,10 @@ class IDECodeEditor(ctk.CTkFrame):
                     f"━━ Estimated Total (hh mm) — Active: {active_tag} ━━\n"
                     f"• With Rest ON:   {hm_on}  -> Finishes {clock_on}\n"
                     f"• With Rest OFF:  {hm_off}  -> Finishes {clock_off}\n\n"
-                    f"━━ Up-to-10 Hour Reference Window ━━\n"
+                    f"━━ Custom Upto {upto_lbl} Target Window ━━\n"
                     f"• {ten_hr_full}"
                 )
-                messagebox.showinfo("Estimated Completion Time (hh mm & 10h Window)", msg, parent=self)
+                messagebox.showinfo(f"Estimated Completion Time (hh mm & upto {upto_lbl})", msg, parent=self)
             except Exception:
                 pass
 

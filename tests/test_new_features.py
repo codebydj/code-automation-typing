@@ -297,7 +297,7 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         clk_36h = timing_controller.format_completion_clock(129600, compact=True)
         self.assertRegex(clk_36h, r"(\+1d|\+2d|\w{3} \d{2})")
 
-        # Long code on DeskPilotApp displays 'est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM' & version 2.0.0
+        # Long code on DeskPilotApp displays 'est: hh mm | upto Nhr Today/Tmrw hh:mm AM/PM' & custom numeric input + version 2.0.0
         from config import APP_VERSION
         self.assertEqual(APP_VERSION, "2.0.0")
         app = DeskPilotApp()
@@ -314,10 +314,34 @@ class TestNewDeskPilotFeatures(unittest.TestCase):
         self.assertIn("Rest OFF:", tip.text)
         self.assertIn("upto 10hr", tip.text)
 
-        # Verify timing_controller helpers directly
+        # Custom hours numeric input changes '10' dynamically in the badge
+        self.assertTrue(hasattr(app, "ent_upto_hours"))
+        app.ent_upto_hours.delete(0, "end")
+        app.ent_upto_hours.insert(0, "8")
+        app._on_upto_hours_changed(commit=True)
+        app.update()
+        badge_8h = app.btn_est_time.cget("text").strip()
+        self.assertIn("upto 8hr", badge_8h)
+        app.ent_upto_hours.delete(0, "end")
+        app.ent_upto_hours.insert(0, "10")
+        app._on_upto_hours_changed(commit=True)
+
+        # Verify timing_controller helpers directly (including custom hours)
         self.assertEqual(timing_controller.format_duration_hh_mm(4500), "01h 15m")
         self.assertRegex(timing_controller.format_day_clock(36000, compact=True), r"^(Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
         self.assertRegex(timing_controller.format_ten_hour_window(compact=True), r"^upto 10hr (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
+        self.assertRegex(timing_controller.format_ten_hour_window(compact=True, hours=6), r"^upto 6hr (Today|Tmrw|\w{3} \d{2}) \d{1,2}:\d{2} (AM|PM)$")
+
+        # Verify start_deskpilot.bat resilient permission/package guards and valid requirements.txt bounds
+        from pathlib import Path
+        bat_txt = (Path(__file__).resolve().parent.parent / "start_deskpilot.bat").read_text(encoding="utf-8")
+        self.assertIn("WindowsApps", bat_txt)
+        self.assertIn("LOCALAPPDATA", bat_txt)
+        self.assertIn("USER_SITE_FALLBACK", bat_txt)
+        self.assertIn("ensurepip", bat_txt)
+        self.assertIn("--prefer-binary", bat_txt)
+        req_txt = (Path(__file__).resolve().parent.parent / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("customtkinter>=5.2.0", req_txt)
         app.destroy()
 
     def test_auto_pause_focus_guard_allows_only_vscode_and_notepad(self):

@@ -34,6 +34,7 @@ DEFAULT_CONFIG = {
         "newline_delay": 0.250,       # Pause at line endings in variable mode
         "base_delay": 0.333,          # Average delay between characters in seconds (~3 chars/sec)
         "smart_indent": False,        # Keep verbatim source indentation; prevents destructive cursor hacks
+        "upto_hours": 10,             # Custom hours window for top 'upto Nhr' completion badge
     },
 
     # Human Typing Mistakes Simulation (Realistic typos and one-by-one Backspace correction)

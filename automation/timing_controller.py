@@ -362,15 +362,21 @@ class TimingController:
             return f"{date_lbl} {clock_str}"
 
     @staticmethod
-    def format_ten_hour_window(compact: bool = True) -> str:
+    def format_ten_hour_window(compact: bool = True, hours: float = 10.0) -> str:
         """
-        Return the '+10 hour' completion timestamp from current clock time:
+        Return the '+N hour' completion timestamp from current clock time (custom hours, default 10):
         - compact=True:  'upto 10hr Tmrw 5:15 AM' (or 'Today ...')
         - compact=False: 'Start Now (7:15 PM) → upto 10hr: Tomorrow 5:15 AM'
         """
         from datetime import datetime, timedelta
+        try:
+            h_val = max(0.5, min(168.0, float(hours)))
+        except (TypeError, ValueError):
+            h_val = 10.0
+        h_lbl = f"{int(h_val)}hr" if h_val.is_integer() else f"{h_val:g}hr"
+
         now_dt = datetime.now()
-        end_dt = now_dt + timedelta(hours=10)
+        end_dt = now_dt + timedelta(hours=h_val)
         now_clk = now_dt.strftime("%I:%M %p").lstrip("0") or now_dt.strftime("%I:%M %p")
         end_clk = end_dt.strftime("%I:%M %p").lstrip("0") or end_dt.strftime("%I:%M %p")
         day_diff = (end_dt.date() - now_dt.date()).days
@@ -381,8 +387,8 @@ class TimingController:
         else:
             end_day = end_dt.strftime("%b %d")
         if compact:
-            return f"upto 10hr {end_day} {end_clk}"
-        return f"Start Now ({now_clk}) → upto 10hr: {end_day} {end_clk}"
+            return f"upto {h_lbl} {end_day} {end_clk}"
+        return f"Start Now ({now_clk}) → upto {h_lbl}: {end_day} {end_clk}"
 
     @staticmethod
     def format_completion_clock(total_seconds: float, compact: bool = False) -> str:

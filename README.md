@@ -24,8 +24,8 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Continuous Demo Cursor Tester (2–33s):** Built directly into **Settings → Mouse** to continuously observe random natural cursor moves at custom `2s–33s` intervals until you click **Stop Demo**.
 - **100% Non-Destructive:** Clicking, dragging, and scrolling methods are removed from `MouseController` so IDE focus and caret placement are never disrupted.
 
-### 5. Estimated Time (`est: hh mm | upto 10hr hh mm ap/pm`)
-- **Top Toolbar Est Badge:** Displays total estimated duration in **`est: HHh MMm`** alongside the live **`upto 10hr Today/Tmrw hh:mm AM/PM`** clock time (`est: 02h 15m | upto 10hr Tmrw 5:22 AM`), with full **Rest ON vs Rest OFF** comparisons on hover and click.
+### 5. Estimated Time (`est: hh mm | upto [N]hr hh mm ap/pm`)
+- **Top Toolbar Est Badge + Custom Hours Box:** Displays total estimated duration in **`est: HHh MMm`** alongside the live **`upto Nhr Today/Tmrw hh:mm AM/PM`** clock time (`est: 02h 15m | upto 10hr Tmrw 5:22 AM`). Edit the `[10] hr` input box right beside the badge to change `10` to any custom hours (persisted automatically), with full **Rest ON vs Rest OFF** comparisons on hover and click.
 
 ### 6. Auto Pause & Auto Resume Focus Guard (VS Code & Notepad)
 - **Toolbar `Auto Pause/Resume: ON / OFF` Pill:** Located directly beside **Rest** in the top toolbar. When active during typing, monitors foreground focus every 250ms: switching away from **VS Code** or **Notepad** (e.g., **WhatsApp** or **Windows Search**) pauses automatically, and returning focus to **VS Code** or **Notepad** automatically resumes typing right where it paused (manual `F6` pauses stay respected).
@@ -51,7 +51,7 @@ DeskPilot is a Windows desktop automation studio built with Python and CustomTki
 - **Save (`F9`):** Save current editor code to disk and update History.
 - **History:** Open saved/pasted snippet history and jump straight to stopped lines.
 - **Resume / Continue:** Enabled automatically whenever code was stopped mid-run; resumes directly from the highlighted stopped line.
-- **Time Badge (`est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM`):** Unified duration + +10hr completion badge; hover or click for full Rest ON vs Rest OFF breakdown.
+- **Time Badge (`est: hh mm | upto [N]hr Today/Tmrw hh:mm AM/PM`):** Unified duration + custom `[10] hr` completion badge; edit the hours input or hover/click for full Rest ON vs Rest OFF breakdown.
 - **Rest: ON / OFF:** Toggle automatic human rest pauses cleanly from the header.
 - **Auto Pause/Resume: ON / OFF:** Focus guard beside **Rest** that auto-pauses typing outside VS Code/Notepad and auto-resumes when refocused.
 - **Guide:** Open the 12-step animated Button Guide (`HowToUseDialog`).

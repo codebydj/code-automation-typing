@@ -186,8 +186,12 @@ class DeskPilotApp(ctk.CTk):
         self._cached_est_remaining: str = "00:00:00"
         self._last_estimate_calc_time: float = 0.0
 
-        # Random rest pause & auto-pause/auto-resume focus guard options
+        # Random rest pause, upto-Nhr target window & auto-pause/auto-resume focus guard options
         self._random_pause_enabled: bool = bool(self.config_data.get("random_pause", {}).get("enabled", True))
+        try:
+            self._upto_hours: float = max(0.5, min(168.0, float(self.config_data.get("typing", {}).get("upto_hours", 10))))
+        except (TypeError, ValueError):
+            self._upto_hours = 10.0
         self._auto_pause_enabled: bool = bool(safety_cfg.get("auto_pause_unfocused", True))
         self._auto_paused_by_guard: bool = False
         self._auto_pause_after_id: Optional[str] = None
@@ -396,7 +400,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#2A3552",
             border_color="#5C7CFA",
             text_color="#E8ECF4",
-            width=58,
+            width=54,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -414,7 +418,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#1E3A56",
             border_color="#38BDF8",
             text_color="#E0F2FE",
-            width=62,
+            width=58,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -432,7 +436,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#0284C7",
             border_color="#38BDF8",
             text_color="#FFFFFF",
-            width=58,
+            width=54,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -450,7 +454,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#1B3C42",
             border_color="#2DD4BF",
             text_color="#CCFBF1",
-            width=70,
+            width=66,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -469,7 +473,7 @@ class DeskPilotApp(ctk.CTk):
             hover_color="#323947",
             lip_color="#161A22",
             text_color="#A4ADBD",
-            width=84,
+            width=80,
             height=34,
             corner_radius=12,
             state="disabled",
@@ -477,7 +481,7 @@ class DeskPilotApp(ctk.CTk):
         )
         self._continue_wrap.pack(side="left", padx=(2, 0))
 
-        # --- 4. Unified Estimated Time (est: hh mm | upto 10hr Today/Tmrw hh:mm AM/PM) ---
+        # --- 4. Unified Estimated Time (est: hh mm | upto Nhr hh mm ap/pm) + Custom Hour Input ---
         self.btn_est_time = make_pill_button(
             self.est_deck,
             text=" est: 00h 00m | upto 10hr --:--",
@@ -494,7 +498,41 @@ class DeskPilotApp(ctk.CTk):
             border_width=2,
             command=self._handle_calc_time
         )
-        self.btn_est_time.pack(side="left", ipadx=3)
+        self.btn_est_time.pack(side="left", ipadx=2)
+
+        self.upto_chip = ctk.CTkFrame(
+            self.est_deck,
+            fg_color="#152232",
+            corner_radius=10,
+            border_width=2,
+            border_color="#38BDF8",
+            height=34
+        )
+        self.upto_chip.pack(side="left", padx=(3, 0))
+
+        self.ent_upto_hours = ctk.CTkEntry(
+            self.upto_chip,
+            width=34,
+            height=24,
+            fg_color="#0D1522",
+            border_width=0,
+            text_color="#E8ECF4",
+            font=ctk.CTkFont(family="Consolas", size=11, weight="bold"),
+            justify="center"
+        )
+        hr_init = f"{int(self._upto_hours)}" if float(self._upto_hours).is_integer() else f"{self._upto_hours:g}"
+        self.ent_upto_hours.insert(0, hr_init)
+        self.ent_upto_hours.pack(side="left", padx=(4, 1), pady=4)
+        self.ent_upto_hours.bind("<KeyRelease>", lambda _e: self._on_upto_hours_changed(commit=False))
+        self.ent_upto_hours.bind("<Return>", lambda _e: self._on_upto_hours_changed(commit=True))
+        self.ent_upto_hours.bind("<FocusOut>", lambda _e: self._on_upto_hours_changed(commit=True))
+
+        ctk.CTkLabel(
+            self.upto_chip,
+            text="hr",
+            font=ctk.CTkFont(family="Consolas", size=11, weight="bold"),
+            text_color="#38BDF8"
+        ).pack(side="left", padx=(1, 5), pady=4)
 
         # --- 5. Hotkeys Pill Deck ---
         hotkey_pills = []
@@ -537,7 +575,7 @@ class DeskPilotApp(ctk.CTk):
             image=self._icon("coffee", "#22C55E" if self._random_pause_enabled else "#A4ADBD", 13),
             compound="left",
             font=nav_btn_font,
-            width=76,
+            width=72,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -565,7 +603,7 @@ class DeskPilotApp(ctk.CTk):
             border_color="#A78BFA" if self._auto_pause_enabled else "#343B49",
             command=self._handle_toggle_auto_pause
         )
-        self.btn_auto_pause.pack(side="left", padx=(0, 2), ipadx=3)
+        self.btn_auto_pause.pack(side="left", padx=(0, 2), ipadx=2)
 
         self.btn_guide = make_pill_button(
             self.util_deck,
@@ -573,7 +611,7 @@ class DeskPilotApp(ctk.CTk):
             image=self._icon("help", "#A5B4FC", 13),
             compound="left",
             font=nav_btn_font,
-            width=66,
+            width=62,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -591,7 +629,7 @@ class DeskPilotApp(ctk.CTk):
             image=self._icon("settings", "#FFFFFF", 13),
             compound="left",
             font=nav_btn_font,
-            width=78,
+            width=74,
             height=34,
             corner_radius=12,
             border_width=2,
@@ -609,7 +647,8 @@ class DeskPilotApp(ctk.CTk):
         attach_tooltip(self.btn_save, "Save File (F9) — Save current code to disk")
         attach_tooltip(self.btn_history, "Code History — Reopen saved or unsaved pasted code & stopped lines")
         attach_tooltip(self.btn_continue_stopped, "Continue Stopped — Start typing right from the last stopped line")
-        attach_tooltip(self.btn_est_time, "Estimated Completion (hh mm, Rest ON vs OFF & Now→10h Today/Tmrw) — Click for full breakdown")
+        attach_tooltip(self.btn_est_time, "Estimated Completion (hh mm & upto custom Nhr Today/Tmrw) — Click for full breakdown")
+        attach_tooltip(self.ent_upto_hours, "Custom Target Hours — Enter any hours (e.g. 6, 8, 10, 12) for 'upto Nhr hh mm AM/PM'")
         attach_tooltip(self.btn_rest_pause, "Rest Break Toggle — Enable/disable automatic human rest pauses")
         attach_tooltip(self.btn_auto_pause, "Auto Pause & Auto Resume — Automatically pauses when leaving VS Code/Notepad and resumes automatically once you refocus VS Code or Notepad")
         attach_tooltip(self.btn_guide, "How to Use Guide — Step-by-step animated button guide")
@@ -686,9 +725,9 @@ class DeskPilotApp(ctk.CTk):
             except Exception:
                 pass
 
-        pad_x = int(8 * scale)
+        pad_x = int(6 * scale)
         pad_y = int(6 * scale)
-        gap_x = int(5 * scale)
+        gap_x = int(4 * scale)
         gap_y = int(6 * scale)
         cur_x = pad_x
         cur_y = pad_y
@@ -1032,7 +1071,7 @@ class DeskPilotApp(ctk.CTk):
         rem_secs = int(tot_secs * max(0.0, 1.0 - (char_idx / tot_chars)))
         from automation.timing_controller import timing_controller
         rem_hm = timing_controller.format_duration_hh_mm(rem_secs)
-        ten_hr = timing_controller.format_ten_hour_window(compact=True)
+        ten_hr = timing_controller.format_ten_hour_window(compact=True, hours=getattr(self, "_upto_hours", 10.0))
         self.btn_est_time.configure(text=f" est: {rem_hm} | {ten_hr}")
         self.lbl_sb_lines.configure(text=f"Line: {line} / {tot_lines}")
         self.lbl_sb_progress.configure(text=f"Progress: {pct:.1f}% ({char_idx} / {total_chars} chars)")
@@ -1318,7 +1357,7 @@ class DeskPilotApp(ctk.CTk):
         # Display elapsed & single toolbar Est badge cleanly at working start
         self._auto_paused_by_guard = False
         start_hm = timing_controller.format_duration_hh_mm(tot_secs)
-        ten_hr = timing_controller.format_ten_hour_window(compact=True)
+        ten_hr = timing_controller.format_ten_hour_window(compact=True, hours=getattr(self, "_upto_hours", 10.0))
         self.btn_est_time.configure(text=f" est: {start_hm} | {ten_hr}")
         self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
         self.lbl_sb_lines.configure(text=f"Line: {curr_line} / {tot_lines}")
@@ -1979,21 +2018,49 @@ class DeskPilotApp(ctk.CTk):
             self.lbl_sb_time.configure(text=" Elapsed: 00:00:00")
         self._schedule_navbar_reflow()
 
+    def _on_upto_hours_changed(self, commit: bool = False):
+        """Update custom 'upto Nhr' completion window live from toolbar numeric input."""
+        if not hasattr(self, "ent_upto_hours"):
+            return
+        raw = self.ent_upto_hours.get().strip()
+        try:
+            val = float(raw)
+            if val <= 0:
+                raise ValueError
+            clamped = max(0.5, min(168.0, val))
+            self._upto_hours = float(int(clamped)) if clamped.is_integer() else round(clamped, 1)
+            self._refresh_est_time_badge()
+            if commit:
+                norm = f"{int(self._upto_hours)}" if float(self._upto_hours).is_integer() else f"{self._upto_hours:g}"
+                if self.ent_upto_hours.get().strip() != norm:
+                    self.ent_upto_hours.delete(0, "end")
+                    self.ent_upto_hours.insert(0, norm)
+                self.config_data.setdefault("typing", {})["upto_hours"] = self._upto_hours
+                save_config(self.config_data)
+            self._schedule_navbar_reflow()
+        except ValueError:
+            if commit:
+                norm = f"{int(self._upto_hours)}" if float(self._upto_hours).is_integer() else f"{self._upto_hours:g}"
+                self.ent_upto_hours.delete(0, "end")
+                self.ent_upto_hours.insert(0, norm)
+                self._refresh_est_time_badge()
+
     def _refresh_est_time_badge(self, code: Optional[str] = None):
-        """Render toolbar Est badge as 'est: hh mm | upto 10hr Today/Tmrw hh mm AP/PM' with Rest ON/OFF in tooltip."""
+        """Render toolbar Est badge as 'est: hh mm | upto Nhr Today/Tmrw hh mm AP/PM' with Rest ON/OFF in tooltip."""
         if not hasattr(self, "btn_est_time"):
             return
         from automation.timing_controller import timing_controller
         if code is None:
             code = self.panel_editor.get_code() if hasattr(self, "panel_editor") else ""
-        ten_hr_cmp = timing_controller.format_ten_hour_window(compact=True)
-        ten_hr_full = timing_controller.format_ten_hour_window(compact=False)
+        upto_h = getattr(self, "_upto_hours", 10.0)
+        ten_hr_cmp = timing_controller.format_ten_hour_window(compact=True, hours=upto_h)
+        ten_hr_full = timing_controller.format_ten_hour_window(compact=False, hours=upto_h)
 
         if not code.strip():
             self.btn_est_time.configure(text=f" est: 00h 00m | {ten_hr_cmp}")
             tip = getattr(self.btn_est_time, "_deskpilot_tooltip", None)
             if tip is not None:
-                tip.text = f"Estimated Total & 10h Window\n• est: 00h 00m\n• {ten_hr_full}"
+                tip.text = f"Estimated Total & Custom Hours Window\n• est: 00h 00m\n• {ten_hr_full}"
             return
 
         tot_on, _ = getattr(self, "_cached_est_on", (0, "00:00:00"))
